@@ -12,6 +12,7 @@ import { useCarrito } from '@/components/CarritoProvider';
 import ReproductorVideo from '@/components/ReproductorVideo';
 import { alcanzaEnvioGratis, faltaParaEnvioGratis, envioGratisActivo, promoEnvioActual, MINIMO_ENVIO_GRATIS } from '@/lib/cyber';
 import AvisoEnvioGratis from '@/components/AvisoEnvioGratis';
+import ContadorBlack, { BarraBlack } from '@/components/black/ContadorBlack';
 import { esPrecioUSD, simboloPrecio } from '@/lib/moneda';
 import { esSinGarantia, EtiquetaSinGarantia } from '@/components/SinGarantia';
 const CalculadorEnvio = dynamic(() => import('@/components/CalculadorEnvio'), { ssr: false });
@@ -2814,6 +2815,9 @@ const renderSingleHomeSection = (sec, sectionIndex = 0) => {
         </div>
       </header>
 
+      {/* BLACK FRIDAY 028: en el resto de la web, la franja finita con la cuenta. */}
+      {modo !== 'inicio' && modo !== 'checkout' && <BarraBlack />}
+
       {toastMessage && (
           <div className="fixed top-5 left-1/2 -translate-x-1/2 z-[300] bg-[#111111]/90 backdrop-blur-xl text-white px-6 py-4 rounded-full shadow-[0_20px_40px_rgba(252,219,0,0.2)] border border-[#fcdb00]/30 font-bold text-xs uppercase tracking-widest flex items-center gap-3 animate-in slide-in-from-top-10 fade-in duration-300">
               {toastMessage}
@@ -2979,6 +2983,7 @@ const renderSingleHomeSection = (sec, sectionIndex = 0) => {
           únicamente acá y esas páginas no cargan de más. */}
       {modo === 'inicio' && (
       <div style={{ display: currentView === 'home' ? '' : 'none' }}>
+          <ContadorBlack />
           <AvisoEnvioGratis />
           <div className="w-full bg-[#111111] h-8 overflow-hidden m-0 p-0 border-b border-white/10 relative z-30 flex items-center">
             <div className="animate-marquee whitespace-nowrap flex items-center">
