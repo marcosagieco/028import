@@ -13,6 +13,7 @@ import ReproductorVideo from '@/components/ReproductorVideo';
 import { alcanzaEnvioGratis, faltaParaEnvioGratis, envioGratisActivo, promoEnvioActual, MINIMO_ENVIO_GRATIS } from '@/lib/cyber';
 import AvisoEnvioGratis from '@/components/AvisoEnvioGratis';
 import ContadorBlack, { BarraBlack } from '@/components/black/ContadorBlack';
+import EncabezadoPrevia, { ID_VIDRIERA_PREVIA } from '@/components/black/EncabezadoPrevia';
 import { esPrecioUSD, simboloPrecio } from '@/lib/moneda';
 import { esSinGarantia, EtiquetaSinGarantia } from '@/components/SinGarantia';
 const CalculadorEnvio = dynamic(() => import('@/components/CalculadorEnvio'), { ssr: false });
@@ -2122,12 +2123,14 @@ const renderSingleHomeSection = (sec, sectionIndex = 0) => {
     if (secProducts.length === 0) return null;
     return (
       <div key={sec.id} className="mb-20 reveal-on-scroll">
+        {sec.id === ID_VIDRIERA_PREVIA ? <EncabezadoPrevia productos={secProducts} /> : (
         <div className="flex justify-between items-end mb-6 pl-2 border-b border-gray-200 pb-3">
           <h2 className="text-4xl md:text-6xl font-bebas tracking-wide uppercase text-[#111111]">
             {vidreiraShowIcons && <i className={`${AVAILABLE_ICONS.find(i => i.id === sec.icon)?.prefix || 'fas'} ${sec.icon || 'fa-star'} ${sec.iconColor || 'text-[#fcdb00]'} mr-3 drop-shadow-sm`}></i>}{sec.title}
           </h2>
           <Link href="/catalogo" prefetch={false} className="hidden md:flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#111111]/60 hover:text-[#fcdb00] transition-colors bg-gray-100 px-5 py-2.5 rounded-full border border-gray-200 hover:border-[#fcdb00]/30">Ver Catálogo <i className="fas fa-arrow-right"></i></Link>
         </div>
+        )}
         {sec.layout === 'vertical'
           ? <div className="flex flex-wrap gap-1.5 md:gap-2">{secProducts.map((p, index) => renderProductCard(p, index, true, sec.layout))}</div>
           : <HorizontalScroll className="flex overflow-x-auto gap-3 no-scrollbar pb-8 snap-x snap-mandatory -mx-4 md:mx-0 px-4 md:px-0 pr-4 md:pr-8">{secProducts.map((p, index) => renderProductCard(p, index, true, sec.layout))}</HorizontalScroll>
