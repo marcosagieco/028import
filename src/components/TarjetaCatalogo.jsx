@@ -13,8 +13,9 @@ import { useCarrito } from '@/components/CarritoProvider';
 import { rutaProducto } from '@/lib/slug';
 import { envioGratisActivo } from '@/lib/cyber';
 import { simboloPrecio } from '@/lib/moneda';
+import { SelloBlack, LineaBlack } from '@/components/black/EtiquetasBlack';
 
-const precioFormateado = (n) => Number(n || 0).toLocaleString('es-AR');
+const precioFormateado = (n) => Math.round(Number(n || 0)).toLocaleString('es-AR');
 
 export default function TarjetaCatalogo({ producto, onAgregado }) {
   const { agregarAlCarrito, cambiarCantidad, cart } = useCarrito();
@@ -50,6 +51,8 @@ export default function TarjetaCatalogo({ producto, onAgregado }) {
           <div className="absolute inset-0 bg-[#111111]/70 backdrop-blur-[2px] flex items-center justify-center">
             <span className="bg-red-600 text-white font-bebas text-xs px-3 py-1 rounded-sm uppercase tracking-wider">Sin stock</span>
           </div>
+        ) : producto.black ? (
+          <SelloBlack producto={producto} />
         ) : conOferta ? (
           <span className="absolute top-3 left-3 bg-[#fcdb00] text-[#111111] font-bebas text-[11px] px-2.5 py-1 uppercase rounded-sm tracking-wider">
             {Math.round((1 - precio / producto.price) * 100)}% OFF
@@ -81,7 +84,9 @@ export default function TarjetaCatalogo({ producto, onAgregado }) {
             <span className="text-[10px] font-bold text-gray-500">({producto.resenaCantidad})</span>
           </p>
         )}
-        {producto.promoCantidad > 1 && !sinStock && (
+        {/* BLACK FRIDAY 028: la escalera ("el 3ro a $13.000") en vez del cartelito. */}
+        {producto.black && !sinStock && <LineaBlack producto={producto} />}
+        {producto.promoCantidad > 1 && !sinStock && !producto.black?.tres && (
           <p className="inline-flex items-center gap-1 w-fit bg-[#fcdb00]/20 text-[#8a6d00] text-[9px] font-bold uppercase tracking-widest px-2 py-1 rounded-full mb-2">
             <i className="fas fa-tag text-[8px]" aria-hidden="true"></i> Llevando {producto.promoCantidad}+: {moneda}{precioFormateado(producto.promoPrecio)} c/u
           </p>

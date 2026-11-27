@@ -1,4 +1,5 @@
 import { getAdminDb } from './firebaseAdmin';
+import { conPreciosBlack, conPromosBlack } from './black';
 
 // ---------------------------------------------------------------------------
 // Memoria corta, por proceso
@@ -97,7 +98,8 @@ function serializeProduct(data) {
 /** Las promociones por cantidad (los "combos"). La ficha de producto las necesita
  *  para dibujar los escalones, y esa página la arma el servidor. */
 export function getSSRPromos() {
-  return conMemoria('getSSRPromos', _getSSRPromos);
+  // Con las escaleras del BLACK FRIDAY 028 mientras dura (lib/black.js).
+  return conMemoria('getSSRPromos', _getSSRPromos).then(p => conPromosBlack(p));
 }
 
 async function _getSSRPromos() {
@@ -188,7 +190,9 @@ async function _getSSRCommunityVideos() {
 }
 
 export function getSSRProducts() {
-  return conMemoria('getSSRProducts', _getSSRProducts);
+  // Con los precios del BLACK FRIDAY 028 mientras dura (lib/black.js). Va afuera de
+  // la memoria para que la hora se mire en cada pedido.
+  return conMemoria('getSSRProducts', _getSSRProducts).then(p => conPreciosBlack(p));
 }
 
 async function _getSSRProducts() {

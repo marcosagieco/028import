@@ -52,7 +52,9 @@ export function escalonesDeProducto(promos, producto) {
     .map(p => ({
       id: p.id || `${p.minQty}`,
       minQty: Number(p.minQty) || 0,
-      precioUnitario: Math.round(unitario(p)),
+      // Con centavos: "3 por $100.000" son $33.333,33 c/u, y redondeado acá el pack
+      // daba $99.999. Los totales se redondean al final, al sumar.
+      precioUnitario: Math.round(unitario(p) * 100) / 100,
       totalPrice: Number(p.totalPrice) || 0,
     }))
     .filter(e => e.minQty > 1 && e.precioUnitario > 0)

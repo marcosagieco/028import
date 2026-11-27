@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { BLACK_INICIO, BLACK_FIN, ahoraTienda, blackUltimasHoras } from '@/lib/black';
 import { GRANO, dosCifras, partesDe } from './comun';
+import { BotonArmarBlack } from './ArmaTuBlack';
 
 // La franja del BLACK FRIDAY 028 en la portada, entre el menú y la cinta. Es la
 // misma familia que el contador del CYBER 028 (negro, tipografía gigante, números
@@ -92,9 +93,12 @@ export default function ContadorBlack() {
 
           {/* Abajo: qué trae y el botón. En la previa, sólo qué trae. */}
           <div className="mt-3.5 md:mt-12 pt-3.5 md:pt-6 border-t border-white/10 flex flex-col md:flex-row md:items-center justify-between gap-3 md:gap-8">
-            <p className="hidden md:block text-[15px] text-white/60 font-poppins leading-relaxed max-w-2xl">
-              El 3ro mucho más barato en descartables, 3 cápsulas por $100.000, Apple hasta -36%, perfumes desde $35.000 y envío gratis en CABA desde $100.000.
-            </p>
+            <div className="hidden md:block max-w-2xl">
+              <p className="text-[15px] text-white/60 font-poppins leading-relaxed">
+                El 3ro mucho más barato en descartables, 3 cápsulas por $100.000, Apple hasta -36%, perfumes desde $35.000 y envío gratis en CABA desde $100.000.
+              </p>
+              {enCurso && <BotonArmarBlack className="mt-3" />}
+            </div>
             {enCurso ? (
               <Link
                 href="/black-friday"
@@ -104,7 +108,9 @@ export default function ContadorBlack() {
                 Ver todas las ofertas
                 <i className="fas fa-arrow-right text-[11px] md:text-[15px] transition-transform group-hover:translate-x-1" aria-hidden="true"></i>
               </Link>
-            ) : (
+            ) : null}
+            {enCurso && <BotonArmarBlack className="md:hidden self-center text-[10px]" />}
+            {!enCurso && (
               <p className="md:hidden text-[10px] font-semibold uppercase tracking-[0.2em] text-white/45 font-poppins">Ya arrancó la previa: perfumes en liquidación</p>
             )}
             {!enCurso && <p className="hidden md:block shrink-0 text-[11px] font-semibold uppercase tracking-[0.3em] text-white/45 font-poppins">Ya arrancó la previa: perfumes en liquidación</p>}

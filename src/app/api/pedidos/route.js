@@ -4,6 +4,7 @@ import { getAdminDb } from '@/lib/firebaseAdmin';
 import { escalonesDeProducto, precioSegunCantidad } from '@/lib/combos';
 import { alcanzaEnvioGratis } from '@/lib/cyber';
 import { esPrecioUSD } from '@/lib/moneda';
+import { conPreciosBlack, conPromosBlack, esLiquidacion } from '@/lib/black';
 
 // Recalcula y guarda cada pedido con los precios REALES del servidor, no con los que
 // mandó el navegador del cliente.
@@ -60,10 +61,12 @@ function precioRealDe(item, productosPorId, promos, cartCompleto) {
   const esDelProducto = promos.some(p => p.type === 'product' && String(p.productId) === String(producto.id));
   const cantidad = esDelProducto
     ? cartCompleto.filter(i => String(i.productId ?? i.id) === String(producto.id)).reduce((a, i) => a + Number(i.qty || 0), 0)
+    // Cada ítem con su propia cantidad: antes se filtraba primero y después se leía la
+    // cantidad por posición, y con otra cosa adelante en el carrito se tomaba la
+    // cantidad equivocada (y el pedido se guardaba sin el precio del pack).
     : cartCompleto
-        .map(i => productosPorId.get(String(i.productId ?? i.id)))
-        .filter(p => p && p.category === producto.category)
-        .reduce((a, p, idx) => a + Number(cartCompleto[idx]?.qty || 0), 0);
+        .filter(i => productosPorId.get(String(i.productId ?? i.id))?.category === producto.category)
+        .reduce((a, i) => a + Number(i.qty || 0), 0);
 
   return { producto, precio: precioSegunCantidad(escalones, cantidad, base) };
 }
@@ -110,13 +113,14 @@ export async function POST(request) {
       couponCode ? db.collection('coupons').doc(String(couponCode).toUpperCase()).get() : Promise.resolve(null),
     ]);
 
+    // Con los precios del BLACK FRIDAY 028 encima mientras dura (lib/black.js): son
+    // los mismos que ve el navegador.
     const productosPorId = new Map();
-    snapProductos.docs.forEach(d => {
+    conPreciosBlack(snapProductos.docs.map(d => {
       const data = d.data();
-      const id = data.id ?? d.id.replace(/^prod_/, '');
-      productosPorId.set(String(id), { ...data, id });
-    });
-    const promos = snapPromos.docs.map(d => ({ id: d.id, ...d.data() }));
+      return { ...data, id: data.id ?? d.id.replace(/^prod_/, '') };
+    })).forEach(p => productosPorId.set(String(p.id), p));
+    const promos = conPromosBlack(snapPromos.docs.map(d => ({ id: d.id, ...d.data() })));
 
     // Cada precio, recalculado desde cero. Si algún producto ya no existe o está sin
     // stock, se avisa en vez de dejarlo pasar en silencio.
@@ -133,6 +137,10 @@ export async function POST(request) {
         category: producto.category || '',
         qty: Number(item.qty) || 1,
         price: Math.round(precio),
+        // Sin redondear, para que el total cierre justo ("3 por $100.000").
+        precioExacto: precio,
+        // Perfumes en liquidación del Black: no toman cupón ni descuento por efectivo.
+        liquidacion: esLiquidacion(producto),
         listPrice: Number(producto.price) || 0,
         isUpsell: !!item.isUpsell,
         // Producto con precio en dólares: se cobra en USD, aparte de lo que es en pesos.
@@ -147,17 +155,22 @@ export async function POST(request) {
     // Lo que está en pesos y lo que está en dólares se cobra por separado ("$45.000 +
     // USD 130"). El envío, el Pago Seguro, el descuento por efectivo, el cupón y el
     // mínimo del envío gratis van sobre la parte en pesos.
-    const subtotal = itemsCorregidos.filter(i => !i.usd).reduce((a, i) => a + i.qty * i.price, 0);
-    const totalUSD = itemsCorregidos.filter(i => i.usd).reduce((a, i) => a + i.qty * i.price, 0);
-    // CYBER 028: el navegador pide el envío gratis (sabe si la dirección es de CABA);
-    // acá se vuelve a comprobar que la fecha y el monto lo permitan.
+    const sumar = (lista) => Math.round(lista.reduce((a, i) => a + i.qty * i.precioExacto, 0));
+    const subtotal = sumar(itemsCorregidos.filter(i => !i.usd));
+    const totalUSD = sumar(itemsCorregidos.filter(i => i.usd));
+    // Lo que sí toma descuentos: todo menos los perfumes en liquidación.
+    const subtotalConDescuento = sumar(itemsCorregidos.filter(i => !i.usd && !i.liquidacion));
+    itemsCorregidos.forEach(i => { delete i.precioExacto; });
+    // El navegador pide el envío gratis (sabe si la dirección es de CABA); acá se
+    // vuelve a comprobar que la fecha, el monto y el tipo de envío lo permitan.
     const envioGratis = deliveryMethod === 'envio' && !!pideEnvioGratis && alcanzaEnvioGratis({
       subtotal,
       transferencia: shippingOption === 'flash' || paymentMethod === 'transferencia',
+      envio: shippingOption,
     });
     const envio = (deliveryMethod === 'envio' && shippingOption === 'moto' && !envioGratis) ? (Number(shippingCost) || 0) : 0;
-    const cashDiscount = (deliveryMethod === 'envio' && shippingOption === 'moto' && paymentMethod === 'efectivo' && subtotal > 0)
-      ? (subtotal >= 50000 ? 2500 : 1500) : 0;
+    const cashDiscount = (deliveryMethod === 'envio' && shippingOption === 'moto' && paymentMethod === 'efectivo' && subtotalConDescuento > 0)
+      ? (subtotalConDescuento >= 50000 ? 2500 : 1500) : 0;
 
     // El cupón se revalida acá: tiene que existir de verdad y estar activo. No se
     // confía en el porcentaje que haya mandado el navegador.
@@ -179,7 +192,7 @@ export async function POST(request) {
         else cupon = null;
       }
     }
-    const couponDiscount = cupon ? Math.round(subtotal * cupon.discount / 100) : 0;
+    const couponDiscount = cupon ? Math.round(subtotalConDescuento * cupon.discount / 100) : 0;
 
     // El Pago Seguro es sólo para el envío Flash: con motomensajería no se cobra.
     const pagoSeguroMonto = pagoSeguroActivo && deliveryMethod === 'envio' && shippingOption === 'flash' ? (Number(precioPagoSeguro) || 1900) : 0;

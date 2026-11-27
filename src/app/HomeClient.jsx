@@ -12,9 +12,13 @@ import { useCarrito } from '@/components/CarritoProvider';
 import ReproductorVideo from '@/components/ReproductorVideo';
 import { alcanzaEnvioGratis, faltaParaEnvioGratis, envioGratisActivo, promoEnvioActual, MINIMO_ENVIO_GRATIS } from '@/lib/cyber';
 import AvisoEnvioGratis from '@/components/AvisoEnvioGratis';
+import { esPrecioUSD, simboloPrecio } from '@/lib/moneda';
+import { conPreciosBlack, conPromosBlack, esLiquidacion, blackActivo, ahoraTienda, BLACK_FIN } from '@/lib/black';
 import ContadorBlack, { BarraBlack } from '@/components/black/ContadorBlack';
 import EncabezadoPrevia, { ID_VIDRIERA_PREVIA } from '@/components/black/EncabezadoPrevia';
-import { esPrecioUSD, simboloPrecio } from '@/lib/moneda';
+import ArmaTuBlack from '@/components/black/ArmaTuBlack';
+import { SelloBlack, LineaBlack } from '@/components/black/EtiquetasBlack';
+import { GRANO } from '@/components/black/comun';
 import { esSinGarantia, EtiquetaSinGarantia } from '@/components/SinGarantia';
 const CalculadorEnvio = dynamic(() => import('@/components/CalculadorEnvio'), { ssr: false });
 const CalculadorEnvioSimple = dynamic(() => import('@/components/CalculadorEnvioSimple'), { ssr: false });
@@ -267,7 +271,7 @@ function LazyVapeSpecs3D() {
   );
 }
 
-const formatPrice = (n) => n ? n.toLocaleString('es-AR') : '0';
+const formatPrice = (n) => n ? Math.round(n).toLocaleString('es-AR') : '0';
 
 // La tarjeta de producto, aparte y memorizada. Antes era una función suelta dentro
 // de HomeClient, así que cualquiera de los ~90 estados del componente la volvía a
@@ -349,6 +353,8 @@ const TarjetaProducto = React.memo(function TarjetaProducto({
               <div className="absolute inset-0 bg-[#111111]/80 backdrop-blur-sm flex items-center justify-center">
                   <span className="bg-red-600 text-white font-bebas text-sm px-4 py-1.5 rounded-sm uppercase tracking-wider shadow-lg">SIN STOCK</span>
               </div> 
+          ) : p.black ? (
+              <SelloBlack producto={p} />
           ) : p.tag && (
               <span className="absolute top-3 left-3 bg-[#111111] text-[#fcdb00] font-bebas text-[11px] px-3 py-1 uppercase rounded-sm shadow-md tracking-wider">
                   {p.tag}
@@ -377,7 +383,9 @@ const TarjetaProducto = React.memo(function TarjetaProducto({
                 </p>
             )}
             {/* El mejor precio por cantidad que tiene (del producto o de su marca). */}
-            {promoCantidad > 1 && !isOutOfStock && (
+            {/* BLACK FRIDAY 028: la escalera ("el 3ro a $13.000") en vez del cartelito. */}
+            {p.black && !isOutOfStock && <LineaBlack producto={p} />}
+            {promoCantidad > 1 && !isOutOfStock && !p.black?.tres && (
                 <p className="inline-flex items-center gap-1 w-fit bg-[#fcdb00]/20 text-[#8a6d00] text-[9px] font-bold uppercase tracking-widest px-2 py-1 rounded-full mb-2 font-poppins">
                     <i className="fas fa-tag text-[8px]"></i> Llevando {promoCantidad}+: {CONFIG.currencySymbol}{formatPrice(promoPrecio)} c/u
                 </p>
@@ -448,7 +456,7 @@ const TarjetaProducto = React.memo(function TarjetaProducto({
 // esto). Con esto en true, la página no abre una sesión de Firebase ni se conecta
 // en vivo a la base para traer el catálogo completo — algo que antes hacía sin
 // necesitarlo, sólo por compartir el mismo componente que el resto de la tienda.
-export default function HomeClient({ ssrProducts = [], ssrHomeSections = [], ssrHomeLayout = [], modo = 'inicio', children = null, institucional = false }) {
+export default function HomeClient({ ssrProducts = [], ssrHomeSections = [], ssrHomeLayout = [], modo = 'inicio', children = null, institucional = false, sinBarraBlack = false }) {
   // El carrito ya no vive acá: lo maneja <CarritoProvider> desde el layout, así
   // sobrevive cuando el visitante pasa a la página de un producto.
   const { cart, setCart, carritoCargado, sincronizarConCatalogo } = useCarrito();
@@ -459,7 +467,8 @@ export default function HomeClient({ ssrProducts = [], ssrHomeSections = [], ssr
   // llegó el catálogo.
   useEffect(() => { sincronizarConCatalogo(products); }, [products, sincronizarConCatalogo]);
   const [allProducts, setAllProducts] = useState(ssrProducts);
-  const [promos, setPromos] = useState([]);
+  // Las escaleras del Black ya desde el arranque, antes de que lleguen las del panel.
+  const [promos, setPromos] = useState(() => conPromosBlack([]));
   const [homeSections, setHomeSections] = useState(ssrHomeSections);
   const [homeLayout, setHomeLayout] = useState(ssrHomeLayout);
   const [communityVideos, setCommunityVideos] = useState(INITIAL_COMMUNITY_VIDEOS);
@@ -987,12 +996,13 @@ stockUnsub = onSnapshot(collection(firebaseRefs.db, 'products'), (snapshot) => {
         else combined.push(dbItem);
       });
 
-      const sortedAll = combined.sort((a, b) => (Number(a.order) || 99) - (Number(b.order) || 99));
+      // BLACK FRIDAY 028: los precios y combos de lib/black.js, sólo mientras dura.
+      const sortedAll = conPreciosBlack(combined).sort((a, b) => (Number(a.order) || 99) - (Number(b.order) || 99));
       setAllProducts(sortedAll);
       setProducts(sortedAll.filter(p => !p.isHidden));
     });
 
-    promosUnsub = onSnapshot(collection(firebaseRefs.db, 'promos'), (s) => setPromos(!s.empty ? s.docs.map(d => ({ id: d.id, ...d.data() })) : []));
+    promosUnsub = onSnapshot(collection(firebaseRefs.db, 'promos'), (s) => setPromos(conPromosBlack(!s.empty ? s.docs.map(d => ({ id: d.id, ...d.data() })) : [])));
 
     // Una sola lectura: las reseñas cambian poco y no hace falta escucharlas en vivo.
     getDocs(query(collection(firebaseRefs.db, 'reviews'), where('oculta', '==', false))).then(s => {
@@ -1378,7 +1388,11 @@ stockUnsub = onSnapshot(collection(firebaseRefs.db, 'products'), (snapshot) => {
       const cantidad = esDelProducto
         ? cart.filter(i => String(i.id) === String(item.id)).reduce((a, c) => a + c.qty, 0)
         : cart.filter(i => i.category === item.category).reduce((a, c) => a + c.qty, 0);
-      const siguiente = escalones.find(e => e.minQty > cantidad);
+      // En el BLACK FRIDAY 028 la meta es el 3ro: con 1 o 2 en el carrito, el
+      // empujón apunta directo al pack de 3 ("Sumá el 3ro a $13.000").
+      const black = products.find(p => String(p.id) === String(item.id))?.black;
+      const deTres = black?.tres && cantidad < 3 ? escalones.find(e => e.minQty === 3) : null;
+      const siguiente = deTres || escalones.find(e => e.minQty > cantidad);
       if (!siguiente) continue;
       const faltan = siguiente.minQty - cantidad;
       const precioAhora = getUnitPromoPrice(item);
@@ -1387,6 +1401,14 @@ stockUnsub = onSnapshot(collection(firebaseRefs.db, 'products'), (snapshot) => {
         item, faltan, esDelProducto,
         precio: siguiente.precioUnitario,
         ahorro: (precioAhora - siguiente.precioUnitario) * siguiente.minQty,
+        // Para el aviso del Black: cuántas lleva, cuánto paga en total y cuánto
+        // saldría sin el Black (el precio de lista por unidad).
+        black: black?.tres ? {
+          meta: siguiente.minQty,
+          total: Math.round(siguiente.precioUnitario * siguiente.minQty),
+          tercero: black.tercero,
+          lista: (Number(item.listPrice) || Number(products.find(p => String(p.id) === String(item.id))?.price) || 0) * siguiente.minQty,
+        } : null,
       };
     }
     return null;
@@ -1415,8 +1437,12 @@ stockUnsub = onSnapshot(collection(firebaseRefs.db, 'products'), (snapshot) => {
   // Lo que está en dólares se cobra aparte ("$45.000 + USD 130"): el subtotal en pesos
   // (con el que se calculan envío, descuentos y el envío gratis) no lo incluye.
   const precioLinea = (item) => item.qty * (item.isUpsell ? item.upsellPrice : getUnitPromoPrice(item));
-  const subtotalCarrito = cart.filter(i => !esPrecioUSD(i)).reduce((acc, item) => acc + precioLinea(item), 0);
-  const subtotalUSD = cart.filter(esPrecioUSD).reduce((acc, item) => acc + precioLinea(item), 0);
+  const subtotalCarrito = Math.round(cart.filter(i => !esPrecioUSD(i)).reduce((acc, item) => acc + precioLinea(item), 0));
+  const subtotalUSD = Math.round(cart.filter(esPrecioUSD).reduce((acc, item) => acc + precioLinea(item), 0));
+  // Sobre esto se calculan el cupón y el descuento por efectivo: los perfumes en
+  // liquidación del Black no los toman.
+  const subtotalConDescuento = Math.round(cart.filter(i => !esPrecioUSD(i) && !esLiquidacion(i)).reduce((acc, item) => acc + precioLinea(item), 0));
+  const hayLiquidacion = cart.some(i => esLiquidacion(i));
   /** "$45.000 + USD 130", "USD 130" o "$45.000". */
   const textoMonto = (pesos, usd = subtotalUSD) => [
     pesos > 0 || !usd ? `${CONFIG.currencySymbol}${formatPrice(pesos)}` : null,
@@ -1427,13 +1453,17 @@ stockUnsub = onSnapshot(collection(firebaseRefs.db, 'products'), (snapshot) => {
   const llegaEnvioGratis = alcanzaEnvioGratis({
     subtotal: subtotalCarrito,
     transferencia: shippingType === 'flash' || paymentMethod === 'transferencia',
+    envio: shippingType,
   });
   // ...y además es en CABA.
   const envioGratisCyber = deliveryMethod === 'envio' && llegaEnvioGratis &&
     (shippingType === 'moto' ? esCabaMapa : soyDeCaba);
   const faltaEnvioGratis = faltaParaEnvioGratis(subtotalCarrito);
   // El nombre que se ve en el checkout y en el mensaje: "Promo finde", "CYBER 028"...
-  const nombrePromoEnvio = promoEnvioActual()?.nombre || 'Promo';
+  const promoEnvio = promoEnvioActual();
+  const nombrePromoEnvio = promoEnvio?.nombre || 'Promo';
+  // En el Black el envío gratis es sólo por moto.
+  const envioGratisSoloMoto = !!promoEnvio?.soloMoto;
 
   // CYBER 028: el producto que, sumando una unidad, hace llegar el carrito al envío
   // gratis pasándose lo menos posible. Se prueba de verdad cómo queda el subtotal,
@@ -1473,11 +1503,12 @@ stockUnsub = onSnapshot(collection(firebaseRefs.db, 'products'), (snapshot) => {
 
   /** El total en pesos. Lo que está en dólares va aparte: subtotalUSD. */
   const calculateTotal = (cartData = cart) => {
-      const subtotal = cartData.filter(i => !esPrecioUSD(i)).reduce((acc, item) => acc + precioLinea(item), 0);
+      const subtotal = Math.round(cartData.filter(i => !esPrecioUSD(i)).reduce((acc, item) => acc + precioLinea(item), 0));
+      const conDescuento = Math.round(cartData.filter(i => !esPrecioUSD(i) && !esLiquidacion(i)).reduce((acc, item) => acc + precioLinea(item), 0));
       const envio = (deliveryMethod === 'envio' && shippingType === 'moto' && !envioGratisCyber) ? shippingCost : 0;
-      const cashDiscount = (deliveryMethod === 'envio' && shippingType === 'moto' && paymentMethod === 'efectivo' && subtotal > 0)
-        ? (subtotal >= 50000 ? 2500 : 1500) : 0;
-      const couponDiscount = appliedCoupon ? Math.round(subtotal * appliedCoupon.discount / 100) : 0;
+      const cashDiscount = (deliveryMethod === 'envio' && shippingType === 'moto' && paymentMethod === 'efectivo' && conDescuento > 0)
+        ? (conDescuento >= 50000 ? 2500 : 1500) : 0;
+      const couponDiscount = appliedCoupon ? Math.round(conDescuento * appliedCoupon.discount / 100) : 0;
       const pagoSeguro = pagoSeguroAplica ? PRECIO_PAGO_SEGURO : 0;
       return subtotal + envio + pagoSeguro - cashDiscount - couponDiscount;
   };
@@ -2344,6 +2375,9 @@ const renderSingleHomeSection = (sec, sectionIndex = 0) => {
     return result;
   };
 
+  // BLACK FRIDAY 028: link en el menú y, fuera de la portada, la franja con la cuenta.
+  const enBlack = blackActivo();
+
   return (
     <div style={{backgroundColor: '#f5f5f5'}} className="text-[#111111] font-poppins flex flex-col relative min-h-screen selection:bg-[#fcdb00] selection:text-[#111111]">
       {datosDeProductos && (
@@ -2771,6 +2805,12 @@ const renderSingleHomeSection = (sec, sectionIndex = 0) => {
 
         {/* Departamentos centrados — solo desktop */}
         <div className="hidden md:flex absolute left-1/2 -translate-x-1/2 items-center gap-4 2xl:gap-6 whitespace-nowrap font-poppins text-xs font-bold uppercase tracking-widest">
+          {enBlack && (
+            <Link href="/black-friday" prefetch={false} className="relative block pb-1 text-[#fcdb00] hover:text-white transition-colors">
+              Black Friday
+              <span className="absolute bottom-0 left-0 w-full h-[2px] bg-[#fcdb00]" />
+            </Link>
+          )}
           {departamentosMenu.map(dept => (
             <div key={dept} data-menu-depto={aSlug(dept)} className="relative" onMouseEnter={() => setHoveredNavDept(dept)} onMouseLeave={() => setHoveredNavDept(null)}>
               <Link href={`/${aSlug(dept)}`} prefetch={false} className={`relative block pb-1 transition-all duration-200 ${hoveredNavDept === dept ? 'text-white scale-[1.12]' : (currentView === 'catalog' && filterDepts.includes(dept)) || aSlug(dept) === 'mystery-box' ? 'text-[#fcdb00]' : 'text-gray-400'}`}>
@@ -2817,9 +2857,10 @@ const renderSingleHomeSection = (sec, sectionIndex = 0) => {
           </button>
         </div>
       </header>
+      {modo !== 'inicio' && modo !== 'checkout' && !sinBarraBlack && <BarraBlack />}
 
-      {/* BLACK FRIDAY 028: en el resto de la web, la franja finita con la cuenta. */}
-      {modo !== 'inicio' && modo !== 'checkout' && <BarraBlack />}
+      {/* BLACK FRIDAY 028: 'Armá tu Black'. Sólo se abre desde su link. */}
+      {enBlack && <ArmaTuBlack productos={products} renderCard={(p, i) => renderProductCard(p, i, true, 'horizontal')} />}
 
       {toastMessage && (
           <div className="fixed top-5 left-1/2 -translate-x-1/2 z-[300] bg-[#111111]/90 backdrop-blur-xl text-white px-6 py-4 rounded-full shadow-[0_20px_40px_rgba(252,219,0,0.2)] border border-[#fcdb00]/30 font-bold text-xs uppercase tracking-widest flex items-center gap-3 animate-in slide-in-from-top-10 fade-in duration-300">
@@ -2888,6 +2929,17 @@ const renderSingleHomeSection = (sec, sectionIndex = 0) => {
 
                 {/* Nav principal */}
                 <div className="py-2">
+                  {enBlack && (
+                    <Link
+                      href="/black-friday"
+                      prefetch={false}
+                      onClick={() => setIsMenuOpen(false)}
+                      className="w-full my-1.5 px-4 py-3.5 rounded-xl bg-[#0a0a0a] flex items-center justify-between active:opacity-80 transition-opacity"
+                    >
+                      <span className="font-bebas text-[22px] leading-none tracking-wide text-white">Black Friday <span className="text-[#fcdb00]">028</span></span>
+                      <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#fcdb00] flex items-center gap-2">Ofertas <i className="fas fa-arrow-right text-[10px]"></i></span>
+                    </Link>
+                  )}
                   <Link
                     href="/catalogo"
                     prefetch={false}
@@ -2993,7 +3045,8 @@ const renderSingleHomeSection = (sec, sectionIndex = 0) => {
               {[...Array(6)].map((_, i) => (
                 <div key={i} style={{color: '#f5d000'}} className="font-bebas flex items-center gap-8 px-4 font-bold italic text-[13px] md:text-[15px] tracking-widest uppercase">
                   {/* Mientras corre la promo, la cinta también la cuenta. */}
-                  {envioGratisActivo() && <><span> ENVÍO GRATIS EN CABA DESDE $100.000 </span><span style={{color: '#787878'}}>•</span><span> SOLO ESTE FINDE </span><span style={{color: '#787878'}}>•</span></>}
+                  {blackActivo() && <><span> BLACK FRIDAY 028 </span><span style={{color: '#787878'}}>•</span><span> 3 CÁPSULAS POR $100.000 </span><span style={{color: '#787878'}}>•</span><span> EL 3RO MUCHO MÁS BARATO </span><span style={{color: '#787878'}}>•</span></>}
+                  {promoEnvio && <><span> ENVÍO GRATIS EN CABA DESDE $100.000{promoEnvio.soloMoto ? ' POR MOTO' : ''} </span><span style={{color: '#787878'}}>•</span><span> {promoEnvio.cuando.toUpperCase()} </span><span style={{color: '#787878'}}>•</span></>}
                   <span> ENVIOS 24HS CABA/AMBA </span><span style={{color: '#787878'}}>•</span>
                   <span> 028 IMPORT </span><span style={{color: '#787878'}}>•</span>
                   <span> DESCUENTOS ABONANDO EN EFECTIVO </span><span style={{color: '#787878'}}>•</span>
@@ -3006,16 +3059,32 @@ const renderSingleHomeSection = (sec, sectionIndex = 0) => {
           {/* Si la pantalla es más ancha que la imagen y hay que recortar, se recorta
               casi todo de abajo (12% arriba, 88% abajo): se ve la parte de arriba del
               banner sin que quede pegada al borde. */}
-          <div className="relative w-full h-[230px] md:h-[560px] overflow-hidden">
-            <Image
-              src="/banner-original.webp"
-              alt="Banner 028 Import"
-              fill
-              priority
-              sizes="100vw"
-              className="object-cover object-[center_12%]"
-            />
-          </div>
+          {/* Black Friday 028: hasta el lunes 30 a la noche va el banner de la campaña,
+              entero (la caja toma su proporción, así en el celular no se corta el "028").
+              Después vuelve solo el de siempre. */}
+          {ahoraTienda() < BLACK_FIN ? (
+            <div className="relative w-full aspect-[2560/972] max-h-[600px] overflow-hidden bg-black">
+              <Image
+                src="/banner-black.webp"
+                alt="Black Friday 028, del 27/11 al 30/11"
+                fill
+                priority
+                sizes="100vw"
+                className="object-cover object-center"
+              />
+            </div>
+          ) : (
+            <div className="relative w-full h-[230px] md:h-[560px] overflow-hidden">
+              <Image
+                src="/banner-original.webp"
+                alt="Banner 028 Import"
+                fill
+                priority
+                sizes="100vw"
+                className="object-cover object-[center_12%]"
+              />
+            </div>
+          )}
           {vape3dPosition === 'banner' && <LazyVapeSpecs3D />}
           <main className="flex-grow px-4 md:px-10 lg:px-20 xl:px-32 pt-10 w-full min-h-[50vh] pb-8 md:pb-16 animate-view-enter">
             {(() => {
@@ -3371,7 +3440,47 @@ const renderSingleHomeSection = (sec, sectionIndex = 0) => {
               })}
 
               {/* Empujón a la siguiente unidad (ver empujonCombo) */}
-              {empujonCombo && (
+              {empujonCombo && empujonCombo.black && (() => {
+                const { meta, total, tercero, lista } = empujonCombo.black;
+                const marca = empujonCombo.esDelProducto ? empujonCombo.item.name : empujonCombo.item.category;
+                // "Sumá el 3ro a $13.000" con 2 en el carrito; con 1, "Sumá 2 más".
+                const titulo = meta === 3
+                  ? (empujonCombo.faltan === 1 ? <>Sumá el 3ro a <span className="text-[#fcdb00]">{CONFIG.currencySymbol}{formatPrice(tercero)}</span></> : <>Sumá 2 más. El 3ro, <span className="text-[#fcdb00]">{CONFIG.currencySymbol}{formatPrice(tercero)}</span></>)
+                  : <>Sumá {empujonCombo.faltan} más y llevás {meta}</>;
+                return (
+                  <div className="mt-1 rounded-xl bg-[#0a0a0a] p-3.5 relative overflow-hidden">
+                    <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-[0.07] mix-blend-overlay" style={{ backgroundImage: GRANO }} />
+                    <p className="relative text-[9px] font-semibold uppercase tracking-[0.28em] text-white/50 font-poppins">Black Friday 028</p>
+                    <p className="relative font-bebas text-[26px] leading-[0.95] tracking-wide text-white mt-1.5">{titulo}</p>
+                    <p className="relative text-[11px] text-white/60 font-poppins mt-1.5 mb-3 truncate">
+                      {meta} de {marca} por <b className="text-white">{CONFIG.currencySymbol}{formatPrice(total)}</b>
+                      {lista > total && <span className="line-through text-white/35 ml-1.5">{CONFIG.currencySymbol}{formatPrice(lista)}</span>}
+                    </p>
+                    <div className="relative flex flex-col gap-1.5">
+                      <button
+                        onClick={() => changeQty(empujonCombo.item.id, 1)}
+                        className="flex items-center gap-2.5 bg-white rounded-lg p-1.5 pr-3 text-left hover:bg-[#fcdb00] transition-colors"
+                      >
+                        <img src={empujonCombo.item.image} alt="" loading="lazy" className="w-9 h-9 object-contain shrink-0" />
+                        <span className="flex-1 min-w-0 font-bebas text-sm uppercase tracking-wide text-[#111111] truncate">Otro {empujonCombo.item.name}</span>
+                        <span className="shrink-0 font-bebas text-sm uppercase text-[#111111] flex items-center gap-1"><i className="fas fa-plus text-[9px]"></i> Sumar</span>
+                      </button>
+                      {sugerenciasEmpujon.map(p => (
+                        <button
+                          key={p.id}
+                          onClick={() => addToCart(p)}
+                          className="flex items-center gap-2.5 bg-white rounded-lg p-1.5 pr-3 text-left hover:bg-[#fcdb00] transition-colors"
+                        >
+                          <img src={p.image} alt="" loading="lazy" className="w-9 h-9 object-contain shrink-0" />
+                          <span className="flex-1 min-w-0 font-bebas text-sm uppercase tracking-wide text-[#111111] truncate">{p.name}</span>
+                          <span className="shrink-0 font-bebas text-sm uppercase text-[#111111] flex items-center gap-1"><i className="fas fa-plus text-[9px]"></i> Sumar</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()}
+              {empujonCombo && !empujonCombo.black && (
                 <div className="mt-1 rounded-xl border border-[#fcdb00] bg-[#fcdb00]/10 p-3">
                   <p className="text-[12px] font-bold text-[#111111] leading-snug font-poppins">
                     Sumá {empujonCombo.faltan} más {empujonCombo.esDelProducto ? `de ${empujonCombo.item.name}` : `de ${empujonCombo.item.category}`} y te quedan a {CONFIG.currencySymbol}{formatPrice(empujonCombo.precio)} c/u
@@ -3493,13 +3602,13 @@ const renderSingleHomeSection = (sec, sectionIndex = 0) => {
                       <p className="text-[11px] font-bold font-poppins text-[#111111] flex items-center gap-2 mb-2">
                         <i className={`fas fa-truck text-[12px] ${faltaEnvioGratis ? 'text-[#111111]/50' : 'text-emerald-600'}`}></i>
                         {faltaEnvioGratis
-                          ? <span>Te faltan <b>{CONFIG.currencySymbol}{formatPrice(faltaEnvioGratis)}</b> para el envío gratis en CABA</span>
-                          : <span className="text-emerald-700">{subtotalCarrito >= MINIMO_ENVIO_GRATIS ? 'Tenés envío gratis en CABA' : 'Envío gratis en CABA hasta las 04:00 (transferencia)'}</span>}
+                          ? <span>Te faltan <b>{CONFIG.currencySymbol}{formatPrice(faltaEnvioGratis)}</b> para el envío gratis en CABA{envioGratisSoloMoto ? ' por moto' : ''}</span>
+                          : <span className="text-emerald-700">{subtotalCarrito >= MINIMO_ENVIO_GRATIS ? `Tenés envío gratis en CABA${envioGratisSoloMoto ? ' por moto' : ''}` : 'Envío gratis en CABA hasta las 04:00 (transferencia)'}</span>}
                       </p>
                       <div className="h-1.5 w-full bg-gray-100 rounded-full overflow-hidden">
                         <div className={`h-full rounded-full transition-all duration-500 ${faltaEnvioGratis ? 'bg-[#fcdb00]' : 'bg-emerald-500'}`} style={{ width: `${faltaEnvioGratis ? Math.min(100, (subtotalCarrito / MINIMO_ENVIO_GRATIS) * 100) : 100}%` }} />
                       </div>
-                      <p className="text-[10px] text-gray-400 font-poppins mt-1.5">{nombrePromoEnvio === 'Promo finde' ? 'Solo este finde: hasta el domingo a las 23:59.' : `Solo durante el ${nombrePromoEnvio}.`}{faltaEnvioGratis > 0 && !sugerenciaEnvioGratis ? ' Juntate con tus amigos y llegan.' : ''}</p>
+                      <p className="text-[10px] text-gray-400 font-poppins mt-1.5">{promoEnvio?.cuando ? `${promoEnvio.cuando}.` : ''}{envioGratisSoloMoto ? ' Sólo motomensajería.' : ''}{faltaEnvioGratis > 0 && !sugerenciaEnvioGratis ? ' Juntate con tus amigos y llegan.' : ''}</p>
                       {sugerenciaEnvioGratis && (() => {
                         const { producto, precio } = sugerenciaEnvioGratis;
                         const yaEsta = cart.some(i => i.id === producto.id);
@@ -3625,7 +3734,7 @@ const renderSingleHomeSection = (sec, sectionIndex = 0) => {
                       </button>
                     </div>
                     {couponError && <p className="text-red-500 text-[10px] font-bold uppercase tracking-widest">{couponError}</p>}
-                    {appliedCoupon && <p className="text-emerald-600 text-[10px] font-bold uppercase tracking-widest flex items-center gap-1.5"><i className="fas fa-check-circle"></i> Cupón aplicado: {appliedCoupon.discount}% off</p>}
+                    {appliedCoupon && <p className="text-emerald-600 text-[10px] font-bold uppercase tracking-widest flex items-center gap-1.5"><i className="fas fa-check-circle"></i> Cupón aplicado: {appliedCoupon.discount}% off{hayLiquidacion ? ' · no aplica a perfumes en liquidación' : ''}</p>}
                   </div>
                 </div>
 
@@ -3795,7 +3904,7 @@ const renderSingleHomeSection = (sec, sectionIndex = 0) => {
                         if (!item.isUpsell) return acc;
                         return acc + (item.price - item.upsellPrice) * item.qty;
                       }, 0);
-                      const subtotalParaCalc = subtotalCarrito;
+                      const subtotalParaCalc = subtotalConDescuento;
                       const cashDisc = deliveryMethod === 'envio' && shippingType === 'moto' && paymentMethod === 'efectivo' && subtotalParaCalc > 0
                         ? (subtotalParaCalc >= 50000 ? 2500 : 1500) : 0;
                       const couponDisc = appliedCoupon ? Math.round(subtotalParaCalc * appliedCoupon.discount / 100) : 0;

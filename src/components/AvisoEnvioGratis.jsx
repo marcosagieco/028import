@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { promoEnvioActual, MINIMO_ENVIO_GRATIS } from '@/lib/cyber';
+import { blackActivo } from '@/lib/black';
 
 // La promo de envío gratis (ver PROMOS_ENVIO en lib/cyber), entre el menú y la cinta
 // de la portada. Es un descuento chico, no un evento: una franja finita que lo
@@ -12,7 +13,8 @@ import { promoEnvioActual, MINIMO_ENVIO_GRATIS } from '@/lib/cyber';
 
 export default function AvisoEnvioGratis() {
   const [promo, setPromo] = useState(null);
-  useEffect(() => { setPromo(promoEnvioActual()); }, []);
+  // En el Black lo dice la franja del Black (components/black/ContadorBlack).
+  useEffect(() => { setPromo(blackActivo() ? null : promoEnvioActual()); }, []);
   if (!promo) return null;
 
   const minimo = `$${MINIMO_ENVIO_GRATIS.toLocaleString('es-AR')}`;
@@ -24,8 +26,7 @@ export default function AvisoEnvioGratis() {
         </span>
         <span className="hidden md:block w-px h-3.5 bg-white/25" aria-hidden="true"></span>
         <span className="text-[9px] md:text-[11px] font-semibold uppercase tracking-[0.2em] text-white/60 font-poppins">
-          <span className="md:hidden">Solo este finde</span>
-          <span className="hidden md:inline">Solo este fin de semana · viernes a domingo</span>
+          {promo.cuando}
         </span>
       </p>
     </div>

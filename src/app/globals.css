@@ -69,3 +69,4 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .cyber-flotante, .cyber-ventana, .cyber-fondo, .cyber-pulso { animation: none; }
 }
+

@@ -19,8 +19,9 @@ import { esSinGarantia, AvisoSinGarantia } from '@/components/SinGarantia';
 import { fichasDeCombo, precioSegunCantidad } from '@/lib/combos';
 import { promoEnvioActual, MINIMO_ENVIO_GRATIS } from '@/lib/cyber';
 import { esPrecioUSD, simboloPrecio } from '@/lib/moneda';
+import { blackActivo } from '@/lib/black';
 
-const precioFormateado = (n) => Number(n || 0).toLocaleString('es-AR');
+const precioFormateado = (n) => Math.round(Number(n || 0)).toLocaleString('es-AR');
 
 const POCAS_UNIDADES = 5;   // a partir de acá se avisa que queda poco
 
@@ -45,7 +46,10 @@ export default function FichaProducto({ producto, relacionados = [], escalones =
   // La promo de envío gratis (lib/cyber), recién al montar: la ficha queda guardada
   // en el servidor un día entero y no tiene que mostrar una promo que ya terminó.
   const [promoEnvio, setPromoEnvio] = useState(null);
-  useEffect(() => { setPromoEnvio(promoEnvioActual()); }, []);
+  // BLACK FRIDAY 028: la ficha llega con los precios del Black puestos (lib/black.js).
+  // Al montar se confirma que siga activo, por si la página quedó guardada de antes.
+  const [blackVivo, setBlackVivo] = useState(true);
+  useEffect(() => { setPromoEnvio(promoEnvioActual()); setBlackVivo(blackActivo()); }, []);
   const [avisoVisible, setAvisoVisible] = useState(false);
 
   const enCarrito = cart.find(i => String(i.id) === String(producto.id));
@@ -64,6 +68,7 @@ export default function FichaProducto({ producto, relacionados = [], escalones =
   const esUSD = esPrecioUSD(producto);
   const simbolo = simboloPrecio(producto);
   const descuento = conOferta ? Math.round((1 - producto.offerPrice / producto.price) * 100) : 0;
+  const black = blackVivo ? producto.black || null : null;
 
   // El pack elegido. Sin el producto en el carrito, elegir un pack sólo lo marca y
   // los botones de compra suman esa cantidad; si ya está en el carrito, cambia la
@@ -315,9 +320,39 @@ export default function FichaProducto({ producto, relacionados = [], escalones =
                 {sinStock ? 'Sin stock por ahora' : 'Disponible'}
               </p>
 
+              {black && !sinStock && (
+                <div className="mb-5 bg-[#0a0a0a] text-white px-4 py-4 rounded-xl">
+                  <p className="flex items-center justify-between gap-3">
+                    <span className="font-bebas text-[22px] leading-none tracking-wide">Black Friday <span className="text-[#fcdb00]">028</span></span>
+                    <span className="text-[9px] font-bold uppercase tracking-[0.22em] text-white/50">Hasta el lunes 30</span>
+                  </p>
+                  {black.tipo === 'escalonado' && (
+                    <div className="mt-3 grid grid-cols-4 border-t border-white/15">
+                      {[[1, black.uno], [2, black.dos], [3, black.tres], [5, black.cinco]].filter(([, v]) => v > 0).map(([q, v], i) => (
+                        <div key={q} className={`pt-2.5 ${i > 0 ? 'pl-3 border-l border-white/15' : ''}`}>
+                          <span className="block text-[9px] font-bold uppercase tracking-[0.2em] text-white/45">{q === 1 ? '1' : `x${q}`}</span>
+                          <span className="block font-bebas text-[20px] leading-none mt-1">{simbolo}{precioFormateado(v)}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <p className="mt-3 text-[12px] text-white/65 leading-snug">
+                    {black.tipo === 'escalonado'
+                      ? (black.tercero
+                        ? <>Sumá el 3ro a <b className="text-[#fcdb00] font-bold">{simbolo}{precioFormateado(black.tercero)}</b>.{comboDeMarca ? ` Combiná sabores de ${producto.category}.` : ''}</>
+                        : <>Llevando 2, {simbolo}{precioFormateado(black.dos / 2)} cada uno.</>)
+                      : black.tipo === 'liquidacion'
+                      ? 'Liquidación: últimas unidades. Precio final, no suma cupones ni descuento por efectivo.'
+                      : black.tipo === 'combo' && black.incluye
+                      ? <>Incluye {black.incluye.join(' + ')}.</>
+                      : 'Precio especial sólo durante el Black.'}
+                  </p>
+                </div>
+              )}
+
               {promoEnvio && !sinStock && (
                 <div className="mb-5 -mt-1 border-y border-[#111111]/10 py-3">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#b8952a]">Solo este finde · hasta el domingo</p>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#b8952a]">{promoEnvio.cuando}{promoEnvio.soloMoto ? ' · por moto' : ''}</p>
                   <p className="font-bebas text-[22px] leading-none text-[#111111] tracking-wide mt-1.5">
                     Envío gratis <span className="text-[#111111]/45">en CABA desde ${MINIMO_ENVIO_GRATIS.toLocaleString('es-AR')}</span>
                   </p>
@@ -409,7 +444,8 @@ export default function FichaProducto({ producto, relacionados = [], escalones =
                       const siguiente = combos[i + 1];
                       const activo = cantidadElegida >= c.cantidad && (!siguiente || cantidadElegida < siguiente.cantidad);
                       const total = c.precioUnitario * c.cantidad;
-                      const sinPromo = precio * c.cantidad;
+                      // En el Black se tacha contra el precio de siempre (sin el Black).
+                      const sinPromo = (black ? Number(producto.price) || precio : precio) * c.cantidad;
                       const ultimo = i === combos.length - 1;
                       const distintivo = c.esBase ? null : ultimo ? 'Mayor ahorro' : i === 1 ? 'Recomendado' : null;
                       return (
@@ -436,6 +472,8 @@ export default function FichaProducto({ producto, relacionados = [], escalones =
                             <span className="block text-[12px] text-gray-500 mt-1 leading-tight">
                               {c.esBase
                                 ? 'Precio por unidad'
+                                : black?.tercero && c.cantidad === 3
+                                ? <><span className="whitespace-nowrap">Pack de 2 + el 3ro a <b className="text-[#111111]">{simbolo}{precioFormateado(black.tercero)}</b></span></>
                                 : <><span className="whitespace-nowrap">{simbolo}{precioFormateado(c.precioUnitario)} c/u</span> · <span className="whitespace-nowrap font-bold text-green-700">Ahorrás {simbolo}{precioFormateado(Math.round(c.ahorro))}</span></>}
                             </span>
                           </span>
