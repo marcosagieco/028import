@@ -59,7 +59,6 @@ export const BLACK_DESCARTABLES = [
 export const BLACK_THC = [
   { nombre: 'Cápsulas 028', id: '1777037489739', uno: 38000, dos: 72000, tres: 100000, cinco: 155000, destacado: true },
   { nombre: 'Cápsulas Jeeter', id: '1785297792430', uno: 48000, dos: 88000, tres: 128000, cinco: 205000 },
-  { nombre: 'Dozo Live Rosin', id: '1774317657844', uno: 62000, dos: 116000, tres: null, cinco: null },
 ];
 
 /** Apple y accesorios: descuento directo, sin escalones. */
