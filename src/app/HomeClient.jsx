@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import Image from 'next/image';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
@@ -14,6 +14,7 @@ import { alcanzaEnvioGratis, faltaParaEnvioGratis, envioGratisActivo, promoEnvio
 import AvisoEnvioGratis from '@/components/AvisoEnvioGratis';
 import { esPrecioUSD, simboloPrecio } from '@/lib/moneda';
 import { conPreciosBlack, conPromosBlack, esLiquidacion, blackActivo, ahoraTienda, BLACK_FIN } from '@/lib/black';
+import { traerStock, aplicarStock } from '@/lib/stockOperativo';
 import ContadorBlack, { BarraBlack } from '@/components/black/ContadorBlack';
 import EncabezadoPrevia, { ID_VIDRIERA_PREVIA } from '@/components/black/EncabezadoPrevia';
 import ArmaTuBlack from '@/components/black/ArmaTuBlack';
@@ -467,6 +468,37 @@ export default function HomeClient({ ssrProducts = [], ssrHomeSections = [], ssr
   // llegó el catálogo.
   useEffect(() => { sincronizarConCatalogo(products); }, [products, sincronizarConCatalogo]);
   const [allProducts, setAllProducts] = useState(ssrProducts);
+  // Stock de /operativo (Gestión 028): los sabores agotados se ocultan. La base en
+  // vivo no se publica hasta que llega la lista (o pasan 2 s), así lo que el servidor
+  // ya ocultó no reaparece un instante.
+  const stockOperativo = useRef({ listo: false, indice: null, crudo: null });
+  const publicarProductos = useCallback((lista) => {
+    const st = stockOperativo.current;
+    st.crudo = lista;
+    if (!st.listo) return;
+    const conStock = aplicarStock(lista, st.indice);
+    setAllProducts(conStock);
+    setProducts(conStock.filter(p => !p.isHidden));
+  }, []);
+  useEffect(() => {
+    let vivo = true;
+    let pedido = 0;
+    const pedir = () => {
+      pedido = Date.now();
+      traerStock({ cache: 'no-store' }).then(indice => {
+        if (!vivo) return;
+        const st = stockOperativo.current;
+        st.listo = true;
+        if (indice || !st.indice) st.indice = indice;   // si un refresco falla, se queda con la última
+        if (st.crudo) publicarProductos(st.crudo);
+      });
+    };
+    pedir();
+    // Al volver a la pestaña después de un rato, se actualiza.
+    const alVolver = () => { if (document.visibilityState === 'visible' && Date.now() - pedido > 60000) pedir(); };
+    document.addEventListener('visibilitychange', alVolver);
+    return () => { vivo = false; document.removeEventListener('visibilitychange', alVolver); };
+  }, [publicarProductos]);
   // Las escaleras del Black ya desde el arranque, antes de que lleguen las del panel.
   const [promos, setPromos] = useState(() => conPromosBlack([]));
   const [homeSections, setHomeSections] = useState(ssrHomeSections);
@@ -998,8 +1030,7 @@ stockUnsub = onSnapshot(collection(firebaseRefs.db, 'products'), (snapshot) => {
 
       // BLACK FRIDAY 028: los precios y combos de lib/black.js, sólo mientras dura.
       const sortedAll = conPreciosBlack(combined).sort((a, b) => (Number(a.order) || 99) - (Number(b.order) || 99));
-      setAllProducts(sortedAll);
-      setProducts(sortedAll.filter(p => !p.isHidden));
+      publicarProductos(sortedAll);
     });
 
     promosUnsub = onSnapshot(collection(firebaseRefs.db, 'promos'), (s) => setPromos(conPromosBlack(!s.empty ? s.docs.map(d => ({ id: d.id, ...d.data() })) : [])));
@@ -1721,7 +1752,7 @@ stockUnsub = onSnapshot(collection(firebaseRefs.db, 'products'), (snapshot) => {
     if (aptDetails.trim()) msg += `${emo('🏢 ')}Depto/Piso: ${aptDetails.trim()}\n`;
 
     if (shippingType === 'flash') {
-        msg += `${emo('🚀 ')}Flash (30 mins)\n`;
+        msg += `${emo('🚀 ')}Flash (aprox. 1 hora)\n`;
     } else {
         msg += `${emo('🛵 ')}Motomensajería\n`;
         const selectedLabel = next7Days.find(d => d.value === deliveryDate)?.label || deliveryDate;
@@ -3748,7 +3779,7 @@ const renderSingleHomeSection = (sec, sectionIndex = 0) => {
                       <label className="text-[10px] font-bold uppercase text-gray-500 tracking-widest">Elegí tu opción:</label>
                       <div onClick={() => { setShippingType('flash'); setShippingCost(0); if (firebaseRefs.db) setDoc(doc(firebaseRefs.db, 'stats', 'shipping'), { flash: increment(1) }, { merge: true }).catch(console.error); }} className={`p-4 rounded-none border-2 cursor-pointer transition-all flex gap-3 items-center ${shippingType === 'flash' ? 'border-[#fcdb00] bg-[#fcdb00]/10' : 'border-gray-300 bg-gray-50 hover:border-[#fcdb00]/40 rounded-none'}`}>
                         <div className="w-9 h-9 bg-[#111111] rounded-full flex items-center justify-center text-[#fcdb00] flex-shrink-0"><i className="fas fa-bolt"></i></div>
-                        <div className="flex-1"><span className={`font-bebas text-lg leading-none block mb-1 ${shippingType === 'flash' ? 'text-[#fcdb00]' : 'text-[#111111]/70'}`}>Envío Flash</span><span className="text-[9px] font-bold text-gray-500">⏱️ Menos de 30 min · Solo transferencia</span></div>
+                        <div className="flex-1"><span className={`font-bebas text-lg leading-none block mb-1 ${shippingType === 'flash' ? 'text-[#fcdb00]' : 'text-[#111111]/70'}`}>Envío Flash</span><span className="text-[9px] font-bold text-gray-500">⏱️ Aprox. 1 hora · Solo transferencia</span></div>
                         {shippingType === 'flash' && <i className="fas fa-check-circle text-[#fcdb00] text-lg"></i>}
                       </div>
                       <div onClick={() => { setShippingType('moto'); if (firebaseRefs.db) setDoc(doc(firebaseRefs.db, 'stats', 'shipping'), { moto: increment(1) }, { merge: true }).catch(console.error); }} className={`p-4 rounded-none border-2 cursor-pointer transition-all flex gap-3 items-center ${shippingType === 'moto' ? 'border-[#fcdb00] bg-[#fcdb00]/10' : 'border-gray-300 bg-gray-50 hover:border-[#fcdb00]/40 rounded-none'}`}>

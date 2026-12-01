@@ -6,10 +6,12 @@
 // Las dos páginas usan esto mismo; lo único que cambia es qué le pasan. Así una
 // mejora de diseño acá se ve en las dos.
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
 import TarjetaCatalogo from '@/components/TarjetaCatalogo';
 import { rutaMarca } from '@/lib/catalogo';
+import { aSlug } from '@/lib/slug';
+import { traerStock, aplicarStock, modeloAgotado } from '@/lib/stockOperativo';
 
 const ORDENES = [
   { id: 'destacados', texto: 'Destacados' },
@@ -27,10 +29,41 @@ export default function ListadoCatalogo({
   marcas = [],
   slugDepartamento,
   marcaActiva = null,
-  productos = [],
+  productos: recibidos = [],
 }) {
   const [orden, setOrden] = useState('destacados');
   const [aviso, setAviso] = useState('');
+
+  // Stock de /operativo: la página llega armada con los agotados marcados
+  // (ocultoPorStock). Hasta que llega la lista del momento se respeta esa marca;
+  // después decide la lista. Si la lista no llega, se muestra todo.
+  const [stock, setStock] = useState({ listo: false, indice: null });
+  useEffect(() => {
+    let vivo = true;
+    traerStock({ cache: 'no-store' }).then(indice => { if (vivo) setStock({ listo: true, indice }); });
+    return () => { vivo = false; };
+  }, []);
+  const productos = useMemo(() => {
+    if (!stock.listo) return recibidos.filter(p => !p.ocultoPorStock);
+    return aplicarStock(recibidos.map(p => ({ ...p, ocultoPorStock: false })), stock.indice).filter(p => !p.ocultoPorStock);
+  }, [recibidos, stock]);
+
+  // Los atajos a modelos: sin los que se quedaron sin ningún sabor, y con la cuenta
+  // de lo que de verdad se ve (cuando esos productos están en esta página).
+  const marcasVisibles = useMemo(() => marcas
+    .map(m => {
+      const deEsta = recibidos.filter(p => aSlug(p.category) === m.slug);
+      if (!deEsta.length) return m;
+      return { ...m, cantidad: productos.filter(p => aSlug(p.category) === m.slug).length };
+    })
+    .filter(m => m.cantidad > 0 && !(stock.indice && modeloAgotado(stock.indice, m.nombre, slugDepartamento))),
+  [marcas, recibidos, productos, stock.indice, slugDepartamento]);
+
+  // Un modelo que se quedó sin ningún sabor: al departamento, en vez de una grilla vacía.
+  const modeloVacio = marcaActiva && stock.listo && recibidos.length > 0 && productos.length === 0;
+  useEffect(() => {
+    if (modeloVacio && slugDepartamento) window.location.replace(`/${slugDepartamento}`);
+  }, [modeloVacio, slugDepartamento]);
 
   const ordenados = useMemo(() => {
     const lista = [...productos];
@@ -73,7 +106,7 @@ export default function ListadoCatalogo({
         </header>
 
         {/* Atajos a las marcas del departamento */}
-        {marcas.length > 0 && (
+        {marcasVisibles.length > 0 && (
           <div className="flex gap-2 overflow-x-auto no-scrollbar pb-3 mb-6 -mx-4 px-4 md:mx-0 md:px-0">
             <Link
               href={`/${slugDepartamento}`}
@@ -85,7 +118,7 @@ export default function ListadoCatalogo({
             >
               Todo
             </Link>
-            {marcas.map(m => (
+            {marcasVisibles.map(m => (
               <Link
                 key={m.slug}
                 href={rutaMarca(slugDepartamento, m.slug)}

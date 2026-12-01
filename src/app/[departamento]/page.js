@@ -10,6 +10,7 @@ import {
 import ListadoCatalogo from '@/components/ListadoCatalogo';
 import { conExtrasDeTarjeta } from '@/lib/extrasTarjeta';
 import HomeClient from '@/app/HomeClient';
+import { conAgotadosMarcados } from '@/lib/stockOperativo';
 
 // Cada departamento es una dirección propia: 028import.com/vapes, /apple, etc.
 // Se rearman solas una vez por día, igual que las fichas de producto.
@@ -30,7 +31,7 @@ const SITIO = 'https://028import.com';
 
 export async function generateStaticParams() {
   try {
-    const productos = await getSSRProducts();
+    const productos = conAgotadosMarcados(await getSSRProducts());
     return departamentosDelCatalogo(productos).map(d => ({ departamento: d.slug }));
   } catch {
     return [];
@@ -41,7 +42,7 @@ export async function generateMetadata({ params }) {
   const { departamento } = await params;
   if (!pareceSeccion(departamento)) return { title: 'Sección no encontrada' };
 
-  const productos = await getSSRProducts();
+  const productos = conAgotadosMarcados(await getSSRProducts());
   const depto = buscarDepartamento(productos, departamento);
   if (!depto) return { title: 'Sección no encontrada' };
 
@@ -70,7 +71,7 @@ export default async function PaginaDepartamento({ params }) {
   const { departamento } = await params;
   if (!pareceSeccion(departamento)) notFound();
 
-  const productos = await getSSRProducts();
+  const productos = conAgotadosMarcados(await getSSRProducts());
   const depto = buscarDepartamento(productos, departamento);
   if (!depto) notFound();
 

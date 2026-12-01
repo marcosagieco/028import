@@ -10,6 +10,7 @@ import {
 } from '@/lib/catalogo';
 import ListadoCatalogo from '@/components/ListadoCatalogo';
 import { conExtrasDeTarjeta } from '@/lib/extrasTarjeta';
+import { conAgotadosMarcados } from '@/lib/stockOperativo';
 import HomeClient from '@/app/HomeClient';
 
 // Cada marca dentro de un departamento: 028import.com/vapes/elfbar-ice-king.
@@ -29,7 +30,7 @@ const SITIO = 'https://028import.com';
 
 export async function generateStaticParams() {
   try {
-    const productos = await getSSRProducts();
+    const productos = conAgotadosMarcados(await getSSRProducts());
     const paginas = [];
     for (const d of departamentosDelCatalogo(productos)) {
       for (const m of marcasDeDepartamento(productos, d.slug)) {
@@ -46,7 +47,7 @@ export async function generateMetadata({ params }) {
   const { departamento, marca } = await params;
   if (!pareceSeccion(departamento) || !pareceSeccion(marca)) return { title: 'Marca no encontrada' };
 
-  const productos = await getSSRProducts();
+  const productos = conAgotadosMarcados(await getSSRProducts());
   const depto = buscarDepartamento(productos, departamento);
   const laMarca = depto ? buscarMarca(productos, departamento, marca) : null;
   if (!laMarca) return { title: 'Marca no encontrada' };
@@ -73,7 +74,7 @@ export default async function PaginaMarca({ params }) {
   const { departamento, marca } = await params;
   if (!pareceSeccion(departamento) || !pareceSeccion(marca)) notFound();
 
-  const productos = await getSSRProducts();
+  const productos = conAgotadosMarcados(await getSSRProducts());
   const depto = buscarDepartamento(productos, departamento);
   if (!depto) notFound();
 

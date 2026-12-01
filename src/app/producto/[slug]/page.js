@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import { getSSRProducts, getSSRPromos, getSSRCommunityVideos } from '@/lib/getProducts';
+import { conAgotadosMarcados } from '@/lib/stockOperativo';
 import { posterDeVideo, idsDelVideo } from '@/lib/community';
 import { getVentasPorProducto, puestoEnSuMarca } from '@/lib/ventas';
 import { getResenasDeProducto } from '@/lib/resenas';
@@ -7,8 +8,10 @@ import { getComprasJuntos, tambienLlevaron } from '@/lib/juntos';
 import { escalonesDeProducto } from '@/lib/combos';
 import { esPrecioUSD } from '@/lib/moneda';
 import { slugProducto, buscarPorSlug, aSlug } from '@/lib/slug';
+import { rutaMarca, rutaDepartamento } from '@/lib/catalogo';
 import FichaProducto from '@/components/FichaProducto';
 import HomeClient from '@/app/HomeClient';
+import SalidaSiAgotado from '@/components/SalidaSiAgotado';
 
 // Cada producto es una página de verdad. Se regeneran solas cada minuto, así que si
 // cambiás un precio, marcás algo sin stock o desocultás un producto desde el panel,
@@ -27,7 +30,10 @@ const SITIO = 'https://028import.com';
 async function traerProducto(slug) {
   const productos = await getSSRProducts();
   const visibles = productos.filter(p => p.isDeleted !== true && p.isHidden !== true);
-  return { producto: buscarPorSlug(visibles, slug), todos: visibles };
+  // Un sabor agotado en /operativo conserva su ficha (la página se guarda armada un
+  // día); SalidaSiAgotado, en el navegador, manda a su modelo si sigue agotado.
+  const producto = buscarPorSlug(conAgotadosMarcados(productos).filter(p => p.isDeleted !== true && p.isHidden !== true), slug);
+  return { producto, todos: visibles };
 }
 
 /** Le dice a Next qué páginas generar de antemano. */
@@ -171,6 +177,11 @@ export default async function PaginaProducto({ params }) {
       {/* Va dentro del armazón para tener la misma barra, el mismo carrito y el
           mismo pie que la home. El marquee no: ése es sólo de la portada. */}
       <HomeClient ssrProducts={todos} modo="contenido">
+        <SalidaSiAgotado
+          producto={{ id: producto.id, name: producto.name, category: producto.category, department: producto.department }}
+          rutaModelo={aSlug(producto.department) && aSlug(producto.category) ? rutaMarca(aSlug(producto.department), aSlug(producto.category)) : '/'}
+          rutaDepartamento={aSlug(producto.department) ? rutaDepartamento(aSlug(producto.department)) : '/'}
+        />
         <FichaProducto
           producto={producto}
           relacionados={relacionados}

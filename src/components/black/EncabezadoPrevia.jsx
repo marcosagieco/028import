@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { blackActivo } from '@/lib/black';
+import { blackActivo, blackEnPrevia } from '@/lib/black';
 
 // Encabezado de la vidriera de la previa (liquidación de perfumes árabes). Va sobre el
 // fondo de la página, con la misma medida que el título de las otras vidrieras, para
@@ -16,8 +16,11 @@ export const ID_VIDRIERA_PREVIA = 'sec_previa_black';
 export default function EncabezadoPrevia({ productos = [] }) {
   // Del viernes al lunes deja de ser "previa". Se decide al montar (la hora del servidor
   // y la del navegador pueden no coincidir).
-  const [enCurso, setEnCurso] = useState(false);
-  useEffect(() => { setEnCurso(blackActivo()); }, []);
+  // Después del Black queda como una vidriera más de perfumes árabes, sin mencionarlo.
+  const [fase, setFase] = useState('fin');
+  useEffect(() => { setFase(blackEnPrevia() ? 'previa' : blackActivo() ? 'curso' : 'fin'); }, []);
+  const enCurso = fase !== 'previa';
+  const etiqueta = fase === 'previa' ? 'Previa' : fase === 'curso' ? 'Black Friday 028' : 'Liquidación';
 
   const maximo = productos.reduce((m, p) => {
     const lista = Number(p.price) || 0;
@@ -29,7 +32,7 @@ export default function EncabezadoPrevia({ productos = [] }) {
   return (
     <div className="mb-6 pl-2 border-b border-gray-200 pb-3">
       <p className="text-[9px] md:text-[11px] font-semibold uppercase tracking-[0.25em] md:tracking-[0.32em] text-[#111111]/45 font-poppins">
-        {enCurso ? 'Black Friday 028' : 'Previa'} <span className="mx-1.5 md:mx-2">·</span>
+        {etiqueta} <span className="mx-1.5 md:mx-2">·</span>
         <span className="md:hidden">Perfumes árabes</span><span className="hidden md:inline">Liquidación de perfumes árabes · Últimas unidades</span>
       </p>
       <div className="mt-1.5 md:mt-2 flex items-end justify-between gap-3">

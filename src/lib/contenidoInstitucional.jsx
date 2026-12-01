@@ -84,7 +84,7 @@ export const CONTENIDO_INSTITUCIONAL = {
         
         <div className="bg-gray-50 p-6 rounded-2xl border border-gray-100 my-6">
           <h3 className="text-[#fcdb00] font-black uppercase tracking-widest text-sm mb-3 flex items-center gap-2"><i className="fas fa-bolt"></i> Envío Flash</h3>
-          <p className="text-sm">Para zonas seleccionadas, ofrecemos un servicio de entrega en menos de 30 minutos abonando mediante transferencia bancaria. Ideal para quienes necesitan sus productos de forma inmediata.</p>
+          <p className="text-sm">Para zonas seleccionadas, ofrecemos un servicio de entrega en aproximadamente 1 hora abonando mediante transferencia bancaria. Ideal para quienes necesitan sus productos de forma inmediata.</p>
         </div>
 
         <div className="bg-gray-50 p-6 rounded-2xl border border-gray-100 my-6">

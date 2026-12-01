@@ -1,5 +1,6 @@
 import { getAdminDb } from './firebaseAdmin';
 import { conPreciosBlack, conPromosBlack } from './black';
+import { traerStock, aplicarStock } from './stockOperativo';
 
 // ---------------------------------------------------------------------------
 // Memoria corta, por proceso
@@ -192,7 +193,12 @@ async function _getSSRCommunityVideos() {
 export function getSSRProducts() {
   // Con los precios del BLACK FRIDAY 028 mientras dura (lib/black.js). Va afuera de
   // la memoria para que la hora se mire en cada pedido.
-  return conMemoria('getSSRProducts', _getSSRProducts).then(p => conPreciosBlack(p));
+  // Los sabores agotados en /operativo (Gestión 028) salen ocultos. La lista se pide
+  // con caché de un minuto; si no llega en 2 s, se muestra todo como siempre.
+  return Promise.all([
+    conMemoria('getSSRProducts', _getSSRProducts),
+    conMemoria('stockOperativo', () => traerStock({ next: { revalidate: 60 } })),
+  ]).then(([p, stock]) => conPreciosBlack(aplicarStock(p, stock)));
 }
 
 async function _getSSRProducts() {
