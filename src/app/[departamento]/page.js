@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { getSSRProducts } from '@/lib/getProducts';
+import { getSSRProducts, paraCliente } from '@/lib/getProducts';
 import {
   departamentosDelCatalogo,
   buscarDepartamento,
@@ -91,7 +91,7 @@ export default async function PaginaDepartamento({ params }) {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(camino) }} />
-      <HomeClient ssrProducts={productos} modo="contenido">
+      <HomeClient ssrProducts={paraCliente(productos)} modo="contenido">
       <ListadoCatalogo
         titulo={depto.nombre}
         bajada={marcas.length > 1

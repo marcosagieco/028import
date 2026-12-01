@@ -111,9 +111,12 @@ export default async function RootLayout({ children }) {
         <div className="noise-overlay" aria-hidden="true" />
 
         {/* === GOOGLE ANALYTICS === */}
+        {/* La librería (180 KB) se baja cuando la página ya terminó de cargar: así no
+            compite con lo que se ve. Las visitas se registran igual (dataLayer las
+            guarda hasta que llega). */}
         <Script
           src="https://www.googletagmanager.com/gtag/js?id=G-ZY044XNNSC"
-          strategy="afterInteractive"
+          strategy="lazyOnload"
         />
         <Script id="google-analytics" strategy="afterInteractive">
           {`

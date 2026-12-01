@@ -1,4 +1,4 @@
-import { getSSRProducts, getSSRHomeSections, getSSRHomeLayout } from '@/lib/getProducts';
+import { getSSRProducts, getSSRHomeSections, getSSRHomeLayout, paraCliente } from '@/lib/getProducts';
 import HomeClient from './HomeClient';
 
 // La home se regenera como máximo una vez por minuto en vez de armarse de cero en
@@ -19,7 +19,7 @@ export default async function Page() {
   }
   return (
     <HomeClient
-      ssrProducts={ssrProducts}
+      ssrProducts={paraCliente(ssrProducts)}
       ssrHomeSections={ssrHomeSections}
       ssrHomeLayout={ssrHomeLayout}
     />

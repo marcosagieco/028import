@@ -28,9 +28,28 @@ import { esSinGarantia, EtiquetaSinGarantia } from '@/components/SinGarantia';
 const CalculadorEnvio = dynamic(() => import('@/components/CalculadorEnvio'), { ssr: false });
 const CalculadorEnvioSimple = dynamic(() => import('@/components/CalculadorEnvioSimple'), { ssr: false });
 const VapeSpecs3D = dynamic(() => import('@/components/VapeSpecs3D'), { ssr: false });
-import { initializeApp, getApps, getApp } from "firebase/app";
-import { getAuth, signInAnonymously, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile } from "firebase/auth";
-import { getFirestore, collection, addDoc, serverTimestamp, onSnapshot, doc, setDoc, getDoc, getDocs, increment, query, orderBy, limit, where } from "firebase/firestore";
+import { cargarFirebase, FB } from '@/lib/firebaseCliente';
+
+// Firebase llega después de que la página se ve (lib/firebaseCliente.js). Todo lo que
+// usa estas funciones espera a que firebaseRefs tenga auth/db, así que nunca corren antes.
+const collection = (...a) => FB.fs.collection(...a);
+const serverTimestamp = (...a) => FB.fs.serverTimestamp(...a);
+const onSnapshot = (...a) => FB.fs.onSnapshot(...a);
+const doc = (...a) => FB.fs.doc(...a);
+const setDoc = (...a) => FB.fs.setDoc(...a);
+const getDoc = (...a) => FB.fs.getDoc(...a);
+const getDocs = (...a) => FB.fs.getDocs(...a);
+const increment = (...a) => FB.fs.increment(...a);
+const query = (...a) => FB.fs.query(...a);
+const orderBy = (...a) => FB.fs.orderBy(...a);
+const limit = (...a) => FB.fs.limit(...a);
+const where = (...a) => FB.fs.where(...a);
+const signInAnonymously = (...a) => FB.au.signInAnonymously(...a);
+const onAuthStateChanged = (...a) => FB.au.onAuthStateChanged(...a);
+const signInWithPopup = (...a) => FB.au.signInWithPopup(...a);
+const createUserWithEmailAndPassword = (...a) => FB.au.createUserWithEmailAndPassword(...a);
+const signInWithEmailAndPassword = (...a) => FB.au.signInWithEmailAndPassword(...a);
+const updateProfile = (...a) => FB.au.updateProfile(...a);
 
 // El Pago Seguro es un servicio aparte, no un producto del catálogo: cubre la
 // pérdida del pedido en el envío. Va como constante acá, no en Firestore, porque
@@ -896,13 +915,12 @@ export default function HomeClient({ ssrProducts = [], ssrHomeSections = [], ssr
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [showSortDropdown]);
 
-  const firebaseRefs = useMemo(() => {
-    if (typeof window === "undefined") return { auth: null, db: null };
-    try {
-      const firebaseConfig = { apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY, authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN, projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID, storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET, messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID, appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID };
-      const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
-      return { auth: getAuth(app), db: getFirestore(app) };
-    } catch (error) { return { auth: null, db: null }; }
+  // Firebase se pide recién con la página en pantalla (ver lib/firebaseCliente.js).
+  const [firebaseRefs, setFirebaseRefs] = useState({ auth: null, db: null });
+  useEffect(() => {
+    let vivo = true;
+    cargarFirebase().then(r => { if (vivo) setFirebaseRefs(r); }).catch(console.error);
+    return () => { vivo = false; };
   }, []);
 
   useEffect(() => {
@@ -1155,7 +1173,7 @@ stockUnsub = onSnapshot(collection(firebaseRefs.db, 'products'), (snapshot) => {
       if (!firebaseRefs.auth || !firebaseRefs.db) return;
       googleSigningIn.current = true;
       try {
-          const provider = new GoogleAuthProvider();
+          const provider = new FB.au.GoogleAuthProvider();
           const result = await signInWithPopup(firebaseRefs.auth, provider);
           const u = result.user;
           const userRef = doc(firebaseRefs.db, 'users', u.uid);

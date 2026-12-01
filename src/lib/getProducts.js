@@ -250,3 +250,23 @@ async function _getSSRProducts() {
     return initialProducts;
   }
 }
+
+/**
+ * El catálogo como lo necesita HomeClient (carrito, buscador, vidrieras). Va escrito
+ * dentro del HTML de cada página, así que se le saca lo que el navegador no usa: la
+ * foto original (se usa `image`), la marca de borrado y las descripciones largas.
+ * La descripción queda, recortada, sólo en los primeros 40 visibles: son los que van
+ * en los datos para Google de la portada. La base en vivo trae todo después.
+ */
+export function paraCliente(productos = []) {
+  let conDescripcion = 0;
+  return productos.map((p) => {
+    const { imagenOriginal, description, isDeleted, updatedAt, ...resto } = p;
+    if (description && !p.isHidden && conDescripcion < 40) {
+      conDescripcion++;
+      resto.description = String(description).slice(0, 200);
+    }
+    if (resto.cardSize === 'normal') delete resto.cardSize;
+    return resto;
+  });
+}

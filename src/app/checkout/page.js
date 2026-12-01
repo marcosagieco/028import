@@ -1,4 +1,4 @@
-import { getSSRProducts } from '@/lib/getProducts';
+import { getSSRProducts, paraCliente } from '@/lib/getProducts';
 import HomeClient from '../HomeClient';
 
 // La pantalla donde se completan los datos del pedido, ahora con dirección propia.
@@ -24,5 +24,5 @@ export default async function PaginaCheckout() {
   } catch (err) {
     console.error('[checkout] no se pudo leer el catálogo:', err.message);
   }
-  return <HomeClient ssrProducts={ssrProducts} modo="checkout" />;
+  return <HomeClient ssrProducts={paraCliente(ssrProducts)} modo="checkout" />;
 }

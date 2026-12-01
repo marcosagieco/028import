@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { getSSRProducts, getSSRPromos, getSSRCommunityVideos } from '@/lib/getProducts';
+import { getSSRProducts, getSSRPromos, getSSRCommunityVideos, paraCliente } from '@/lib/getProducts';
 import { conAgotadosMarcados } from '@/lib/stockOperativo';
 import { posterDeVideo, idsDelVideo } from '@/lib/community';
 import { getVentasPorProducto, puestoEnSuMarca } from '@/lib/ventas';
@@ -176,7 +176,7 @@ export default async function PaginaProducto({ params }) {
       />
       {/* Va dentro del armazón para tener la misma barra, el mismo carrito y el
           mismo pie que la home. El marquee no: ése es sólo de la portada. */}
-      <HomeClient ssrProducts={todos} modo="contenido">
+      <HomeClient ssrProducts={paraCliente(todos)} modo="contenido">
         <SalidaSiAgotado
           producto={{ id: producto.id, name: producto.name, category: producto.category, department: producto.department }}
           rutaModelo={aSlug(producto.department) && aSlug(producto.category) ? rutaMarca(aSlug(producto.department), aSlug(producto.category)) : '/'}

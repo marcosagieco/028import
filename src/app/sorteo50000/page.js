@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { getSSRProducts } from '@/lib/getProducts';
+import { getSSRProducts, paraCliente } from '@/lib/getProducts';
 import HomeClient from '@/app/HomeClient';
 import { LINK_COMUNIDAD } from '@/lib/cyber';
 
@@ -69,7 +69,7 @@ export default async function PaginaSorteo() {
   try { productos = await getSSRProducts(); } catch {}
 
   return (
-    <HomeClient ssrProducts={productos} modo="contenido" institucional>
+    <HomeClient ssrProducts={paraCliente(productos)} modo="contenido" institucional>
       <div className="bg-[#070707] text-white font-poppins">
 
         {/* Apertura: el premio en grande, Humito a la derecha. */}

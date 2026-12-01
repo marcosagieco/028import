@@ -1,4 +1,4 @@
-import { getSSRProducts } from '@/lib/getProducts';
+import { getSSRProducts, paraCliente } from '@/lib/getProducts';
 import { conExtrasDeTarjeta } from '@/lib/extrasTarjeta';
 import { aSlug } from '@/lib/slug';
 import { rutaMarca } from '@/lib/catalogo';
@@ -64,7 +64,7 @@ export default async function PaginaBlackFriday() {
   );
 
   return (
-    <HomeClient ssrProducts={todos} modo="contenido" sinBarraBlack>
+    <HomeClient ssrProducts={paraCliente(todos)} modo="contenido" sinBarraBlack>
       <PaginaBlack
         activoServidor={activo}
         marcas={marcas}

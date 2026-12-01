@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { getSSRProducts } from '@/lib/getProducts';
+import { getSSRProducts, paraCliente } from '@/lib/getProducts';
 import {
   departamentosDelCatalogo,
   buscarDepartamento,
@@ -97,7 +97,7 @@ export default async function PaginaMarca({ params }) {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(camino) }} />
-      <HomeClient ssrProducts={productos} modo="contenido">
+      <HomeClient ssrProducts={paraCliente(productos)} modo="contenido">
       <ListadoCatalogo
         titulo={laMarca.nombre}
         bajada={`${lista.length} ${lista.length === 1 ? 'producto' : 'productos'} de ${laMarca.nombre}. Envío en 30 minutos por CABA y AMBA.`}

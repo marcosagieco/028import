@@ -1,4 +1,4 @@
-import { getSSRProducts, getSSRHomeSections, getSSRHomeLayout } from '@/lib/getProducts';
+import { getSSRProducts, getSSRHomeSections, getSSRHomeLayout, paraCliente } from '@/lib/getProducts';
 import HomeClient from '../HomeClient';
 
 // El catálogo completo, con todos sus filtros (marcas, gustos, caladas, precio y
@@ -36,7 +36,7 @@ export default async function PaginaCatalogo() {
   }
   return (
     <HomeClient
-      ssrProducts={ssrProducts}
+      ssrProducts={paraCliente(ssrProducts)}
       ssrHomeSections={ssrHomeSections}
       ssrHomeLayout={ssrHomeLayout}
       modo="catalogo"
