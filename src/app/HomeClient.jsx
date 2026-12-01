@@ -15,6 +15,10 @@ import AvisoEnvioGratis from '@/components/AvisoEnvioGratis';
 import { esPrecioUSD, simboloPrecio } from '@/lib/moneda';
 import { conPreciosBlack, conPromosBlack, esLiquidacion, blackActivo, ahoraTienda, BLACK_FIN } from '@/lib/black';
 import { traerStock, aplicarStock } from '@/lib/stockOperativo';
+import { urlWeb } from '@/lib/imagenWeb';
+
+// Fotos chicas (carrito, combos, reels): la versión WebP de 200px en vez del PNG de 1080.
+const miniatura = (src) => urlWeb(src, 200) || src;
 import ContadorBlack, { BarraBlack } from '@/components/black/ContadorBlack';
 import EncabezadoPrevia, { ID_VIDRIERA_PREVIA } from '@/components/black/EncabezadoPrevia';
 import ArmaTuBlack from '@/components/black/ArmaTuBlack';
@@ -2101,7 +2105,7 @@ stockUnsub = onSnapshot(collection(firebaseRefs.db, 'products'), (snapshot) => {
                     {productsInVideo.length ? productsInVideo.map(product => (
                       <div key={`flip-${cardId}-${product.id}`} className="bg-white/[0.11] backdrop-blur-2xl rounded-[1.05rem] p-2 grid grid-cols-[44px_minmax(0,1fr)_40px] items-center gap-2.5 border border-white/18 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_8px_22px_rgba(0,0,0,0.14)] min-w-0">
                         <div className="w-11 h-11 bg-white/16 rounded-xl p-1.5 flex-shrink-0 backdrop-blur-xl border border-white/12 shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]">
-                          <img src={product.image} alt={product.name} loading="lazy" className="w-full h-full object-contain" />
+                          <img src={miniatura(product.image)} alt={product.name} loading="lazy" className="w-full h-full object-contain" />
                         </div>
                         <div className="min-w-0 overflow-hidden">
                           <p className="font-bebas text-[17px] uppercase leading-[0.95] text-white break-words" style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{product.name}</p>
@@ -3136,7 +3140,7 @@ const renderSingleHomeSection = (sec, sectionIndex = 0) => {
                   <div className="flex items-center gap-3 flex-1 min-w-0">
                     <div className="flex -space-x-3 shrink-0">
                       {items.slice(0, 3).map(({ producto }) => (
-                        <img key={producto.id} src={producto.image} alt="" className="w-12 h-12 rounded-xl bg-[#fafafa] border-2 border-white object-contain" />
+                        <img key={producto.id} src={miniatura(producto.image)} alt="" className="w-12 h-12 rounded-xl bg-[#fafafa] border-2 border-white object-contain" />
                       ))}
                     </div>
                     <div className="min-w-0">
@@ -3443,7 +3447,7 @@ const renderSingleHomeSection = (sec, sectionIndex = 0) => {
                   <div key={item.id} className="flex gap-3 bg-gray-50 rounded-xl p-3 border border-gray-100">
                     {/* Imagen */}
                     <div className="bg-white border border-gray-200 rounded-lg overflow-hidden flex items-center justify-center p-1 flex-shrink-0" style={{width:'62px',height:'62px'}}>
-                      <img src={item.image} loading="lazy" className="w-full h-full object-contain" alt=""/>
+                      <img src={miniatura(item.image)} loading="lazy" className="w-full h-full object-contain" alt=""/>
                     </div>
                     {/* Info */}
                     <div className="flex-1 min-w-0 flex flex-col gap-1.5">
@@ -3492,7 +3496,7 @@ const renderSingleHomeSection = (sec, sectionIndex = 0) => {
                         onClick={() => changeQty(empujonCombo.item.id, 1)}
                         className="flex items-center gap-2.5 bg-white rounded-lg p-1.5 pr-3 text-left hover:bg-[#fcdb00] transition-colors"
                       >
-                        <img src={empujonCombo.item.image} alt="" loading="lazy" className="w-9 h-9 object-contain shrink-0" />
+                        <img src={miniatura(empujonCombo.item.image)} alt="" loading="lazy" className="w-9 h-9 object-contain shrink-0" />
                         <span className="flex-1 min-w-0 font-bebas text-sm uppercase tracking-wide text-[#111111] truncate">Otro {empujonCombo.item.name}</span>
                         <span className="shrink-0 font-bebas text-sm uppercase text-[#111111] flex items-center gap-1"><i className="fas fa-plus text-[9px]"></i> Sumar</span>
                       </button>
@@ -3502,7 +3506,7 @@ const renderSingleHomeSection = (sec, sectionIndex = 0) => {
                           onClick={() => addToCart(p)}
                           className="flex items-center gap-2.5 bg-white rounded-lg p-1.5 pr-3 text-left hover:bg-[#fcdb00] transition-colors"
                         >
-                          <img src={p.image} alt="" loading="lazy" className="w-9 h-9 object-contain shrink-0" />
+                          <img src={miniatura(p.image)} alt="" loading="lazy" className="w-9 h-9 object-contain shrink-0" />
                           <span className="flex-1 min-w-0 font-bebas text-sm uppercase tracking-wide text-[#111111] truncate">{p.name}</span>
                           <span className="shrink-0 font-bebas text-sm uppercase text-[#111111] flex items-center gap-1"><i className="fas fa-plus text-[9px]"></i> Sumar</span>
                         </button>
@@ -3523,7 +3527,7 @@ const renderSingleHomeSection = (sec, sectionIndex = 0) => {
                       onClick={() => changeQty(empujonCombo.item.id, 1)}
                       className="flex items-center gap-2.5 bg-white border border-gray-200 hover:border-[#111111] rounded-lg p-1.5 pr-3 text-left transition-colors"
                     >
-                      <img src={empujonCombo.item.image} alt="" loading="lazy" className="w-9 h-9 object-contain shrink-0" />
+                      <img src={miniatura(empujonCombo.item.image)} alt="" loading="lazy" className="w-9 h-9 object-contain shrink-0" />
                       <span className="flex-1 min-w-0 font-bebas text-sm uppercase tracking-wide text-[#111111] truncate">Otro {empujonCombo.item.name}</span>
                       <span className="shrink-0 font-bebas text-sm uppercase text-[#111111] flex items-center gap-1"><i className="fas fa-plus text-[9px]"></i> Sumar</span>
                     </button>
@@ -3533,7 +3537,7 @@ const renderSingleHomeSection = (sec, sectionIndex = 0) => {
                         onClick={() => addToCart(p)}
                         className="flex items-center gap-2.5 bg-white border border-gray-200 hover:border-[#111111] rounded-lg p-1.5 pr-3 text-left transition-colors"
                       >
-                        <img src={p.image} alt="" loading="lazy" className="w-9 h-9 object-contain shrink-0" />
+                        <img src={miniatura(p.image)} alt="" loading="lazy" className="w-9 h-9 object-contain shrink-0" />
                         <span className="flex-1 min-w-0 font-bebas text-sm uppercase tracking-wide text-[#111111] truncate">{p.name}</span>
                         <span className="shrink-0 font-bebas text-sm uppercase text-[#111111] flex items-center gap-1"><i className="fas fa-plus text-[9px]"></i> Sumar</span>
                       </button>
@@ -3567,7 +3571,7 @@ const renderSingleHomeSection = (sec, sectionIndex = 0) => {
                         <div className="upsell-exit flex items-center gap-3 bg-gray-50 border border-gray-200 rounded-xl p-2">
                           <div className="relative w-12 h-12 flex-shrink-0">
                             {prevUpsell.price && <span className="absolute top-0 left-0 bg-[#fcdb00] text-[#111111] text-[6px] font-black uppercase px-0.5 py-px rounded-md z-10 font-poppins leading-none">Oferta</span>}
-                            <img src={prevProd.image} loading="lazy" className="w-full h-full object-contain drop-shadow-md" alt=""/>
+                            <img src={miniatura(prevProd.image)} loading="lazy" className="w-full h-full object-contain drop-shadow-md" alt=""/>
                           </div>
                           <div className="flex-1 min-w-0">
                             <p className="font-bebas text-sm uppercase text-[#111111] leading-tight truncate">{prevProd.name}</p>
@@ -3583,7 +3587,7 @@ const renderSingleHomeSection = (sec, sectionIndex = 0) => {
                       <div key={upsellIndex} className="upsell-enter flex items-center gap-3 bg-gray-50 border border-gray-200 rounded-xl p-2">
                         <div className="relative w-12 h-12 flex-shrink-0">
                           {upsell.price && <span className="absolute top-0 left-0 bg-[#fcdb00] text-[#111111] text-[6px] font-black uppercase px-0.5 py-px rounded-md z-10 font-poppins leading-none">Oferta</span>}
-                          <img src={prod.image} loading="lazy" className="w-full h-full object-contain drop-shadow-md" alt=""/>
+                          <img src={miniatura(prod.image)} loading="lazy" className="w-full h-full object-contain drop-shadow-md" alt=""/>
                         </div>
                         <div className="flex-1 min-w-0">
                           <p className="font-bebas text-sm uppercase text-[#111111] leading-tight truncate">{prod.name}</p>
@@ -3645,7 +3649,7 @@ const renderSingleHomeSection = (sec, sectionIndex = 0) => {
                         const yaEsta = cart.some(i => i.id === producto.id);
                         return (
                           <div className="mt-3 flex items-center gap-3 p-2.5 pr-3 rounded-xl bg-[#111111]">
-                            {producto.image && <img src={producto.image} alt="" className="w-12 h-12 rounded-lg bg-white object-contain shrink-0" />}
+                            {producto.image && <img src={miniatura(producto.image)} alt="" className="w-12 h-12 rounded-lg bg-white object-contain shrink-0" />}
                             <div className="min-w-0 flex-1">
                               <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#fcdb00] font-poppins">{yaEsta ? 'Sumá 1 más y llegás' : 'Agregá esto y llegás'}</p>
                               <p className="text-[12px] font-bold text-white font-poppins truncate leading-tight mt-0.5">{producto.name}</p>
@@ -3855,7 +3859,7 @@ const renderSingleHomeSection = (sec, sectionIndex = 0) => {
                       {cart.map(item => (
                         <div key={item.id} className="flex items-center gap-4">
                           <div className="w-16 h-16 rounded-xl bg-gray-50 border border-gray-100 flex items-center justify-center flex-shrink-0 p-1">
-                            <img src={item.image} alt="" loading="lazy" className="w-full h-full object-contain" />
+                            <img src={miniatura(item.image)} alt="" loading="lazy" className="w-full h-full object-contain" />
                           </div>
                           <div className="flex-1 min-w-0">
                             <p className="font-bebas text-xl uppercase tracking-wide text-[#111111] leading-tight truncate">{item.name}</p>
