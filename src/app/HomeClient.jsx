@@ -1987,7 +1987,7 @@ stockUnsub = onSnapshot(collection(firebaseRefs.db, 'products'), (snapshot) => {
                     src={video.poster || getCommunityVideoPoster(video.videoUrl)}
                     alt={video.title || '028 Community'}
                     className="absolute inset-0 w-full h-full object-cover bg-black"
-                    loading={index < 2 ? "eager" : "lazy"}
+                    loading="lazy"
                     draggable="false"
                   />
                 ) : (
@@ -4373,7 +4373,6 @@ const renderSingleHomeSection = (sec, sectionIndex = 0) => {
         </div>
       </div>
 
-      <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
     </div>
   );
 }

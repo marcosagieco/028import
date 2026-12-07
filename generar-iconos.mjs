@@ -90,6 +90,16 @@ for (const n of sueltos) { sumar('fas', n); sumar('fab', n); sumar('far', n); }
 sumar('fas', 'chevron-up');
 sumar('fas', 'chevron-down');
 
+// El SVG va adentro del CSS. Se codifica sólo lo imprescindible (no todo como hace
+// encodeURIComponent, que triplicaba el tamaño) y una sola vez por ícono: la regla
+// guarda el dibujo en --fa y .fas/.far/.fab lo usan de máscara. Antes iba dos veces
+// (con y sin -webkit-) y el archivo pesaba 224 KB; era CSS que el celular tenía que
+// bajar y leer antes de dibujar la página.
+export function datoSvg(svg) {
+  const limpio = svg.replace(/s+/g, ' ').replace(/"/g, "'").replace(/> </g, '><');
+  return 'data:image/svg+xml,' + limpio.replace(/[%#<>{}"]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0'));
+}
+
 const reglas = [];
 for (const [, { estilo, nombre }] of [...usados].sort()) {
   const archivo = RENOMBRES[nombre] || nombre;
@@ -105,8 +115,7 @@ for (const [, { estilo, nombre }] of [...usados].sort()) {
     const vb = svg.match(/viewBox="0 0 (\d+) (\d+)"/);
     const razon = vb ? Number(vb[1]) / Number(vb[2]) : 1;
 
-    const datos = 'data:image/svg+xml,' + encodeURIComponent(svg).replace(/'/g, '%27').replace(/"/g, '%22');
-    reglas.push(`.${estilo}.fa-${nombre}{-webkit-mask-image:url("${datos}");mask-image:url("${datos}");width:${razon.toFixed(4)}em}`);
+    reglas.push(`.${estilo}.fa-${nombre}{--fa:url("${datoSvg(svg)}");width:${razon.toFixed(4)}em}`);
   } catch { /* sin conexión o ícono inexistente: se descarta */ }
 }
 
@@ -131,6 +140,8 @@ const cabecera = `/* GENERADO POR generar-iconos.mjs — NO EDITAR A MANO.
           mask-position: center;
   -webkit-mask-size: contain;
           mask-size: contain;
+  -webkit-mask-image: var(--fa);
+          mask-image: var(--fa);
 }
 
 /* Animación que traía Font Awesome y el proyecto usa en "Procesando..." */
