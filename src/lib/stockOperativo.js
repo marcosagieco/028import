@@ -31,6 +31,15 @@ const ALIAS_MODELO = {
   'ignite v400 vmix': 'ignite v400 mix',
 };
 
+/**
+ * Sabores que en la web tienen una palabra de más respecto de /operativo (confirmados
+ * por Marcos). Las claves van como las deja claveSabor: sin "ice" y en orden alfabético.
+ */
+const ALIAS_SABOR = {
+  'fruit grape groove passion': 'fruit grape passion',   // GROOVE GRAPE PASSION FRUIT = Grape Passion Fruit
+  'b pop razz strawberry': 'b pop strawberry',           // STRAWBERRY RAZZ B POP = Strawberry B-Pop
+};
+
 /** Palabras que no distinguen un modelo de THC de otro. */
 const GENERICAS_THC = new Set(['capsulas', 'capsula', 'cartucho', 'cartuchos', 'vape', 'vapes', 'thc', 'pen', 'premium', 'la', 'el', 'de', 'mejor', 'live', 'y']);
 
@@ -55,13 +64,20 @@ export function claveModelo(texto) {
 
 /** "WATERMELON ICE - GRAPE ICE" y "Grape Watermelon" → "grape watermelon". */
 export function claveSabor(texto) {
-  return normalizar(texto).split(' ').filter(w => w && w !== 'ice' && w !== 'icy').sort().join(' ');
+  const k = normalizar(texto).split(' ').filter(w => w && w !== 'ice' && w !== 'icy').sort().join(' ');
+  return ALIAS_SABOR[k] || k;
 }
 
 /** Distancia de edición ≤ 1 (una letra de más, de menos o cambiada). */
 function casiIgual(a, b) {
   if (a === b) return true;
   if (Math.min(a.length, b.length) < 5 || Math.abs(a.length - b.length) > 1) return false;
+  // Dos letras vecinas cruzadas ("FCUKING" / "FUCKING") es un error de tipeo, no otro sabor.
+  if (a.length === b.length) {
+    let k = 0;
+    while (k < a.length && a[k] === b[k]) k++;
+    if (k < a.length - 1 && a[k] === b[k + 1] && a[k + 1] === b[k] && a.slice(k + 2) === b.slice(k + 2)) return true;
+  }
   let i = 0, j = 0, dif = 0;
   while (i < a.length && j < b.length) {
     if (a[i] === b[j]) { i++; j++; continue; }
