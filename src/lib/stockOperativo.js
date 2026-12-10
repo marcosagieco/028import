@@ -23,6 +23,12 @@ export const URL_STOCK = process.env.NEXT_PUBLIC_STOCK_PUBLICO_URL
 
 const ESPERA_MS = 2000;
 
+// Marcos (10/12/2026): lo que no está en /operativo se oculta DESDE EL ADMIN (isHidden,
+// con la marca `ocultoPorFaltaDeStock`), así él lo ve y lo puede desocultar. La página
+// ya no oculta sola: con esto en false, traerStock no pide la lista y todo lo de abajo
+// deja los productos como vienen. Para volver al ocultamiento automático, ponerlo en true.
+const OCULTAR_EN_LA_PAGINA = false;
+
 /** Modelos que se llaman distinto en la web y en /operativo (ya sin puffs). */
 const ALIAS_MODELO = {
   'ignite v400': 'ignite v400 ice',
@@ -41,7 +47,7 @@ const ALIAS_SABOR = {
 };
 
 /** Palabras que no distinguen un modelo de THC de otro. */
-const GENERICAS_THC = new Set(['capsulas', 'capsula', 'cartucho', 'cartuchos', 'vape', 'vapes', 'thc', 'pen', 'premium', 'la', 'el', 'de', 'mejor', 'live', 'y']);
+const GENERICAS_THC = new Set(['capsulas', 'capsula', 'cartucho', 'cartuchos', 'vape', 'vapes', 'thc', 'pen', 'premium', 'la', 'el', 'de', 'mejor', 'live', 'y', 'sin', 'con', 'caja']);
 
 /** "🐉Dragon  Strawnana❄️ (1)" → "dragon strawnana". "Half Bak'd" → "half bakd". */
 export function normalizar(texto) {
@@ -189,6 +195,7 @@ export function aplicarOcultos(productos, ids) {
 
 /** Trae la lista de Gestión. Nunca falla: si no llega en 2 s o viene rara, devuelve null. */
 export async function traerStock(opciones = {}) {
+  if (!OCULTAR_EN_LA_PAGINA) return null;
   const control = typeof AbortController !== 'undefined' ? new AbortController() : null;
   const corte = control ? setTimeout(() => control.abort(), ESPERA_MS) : null;
   try {
