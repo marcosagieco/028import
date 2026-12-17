@@ -7,6 +7,7 @@ import {
   getFirestore, collection, addDoc, onSnapshot, query, orderBy, updateDoc, deleteDoc, doc, setDoc, getDoc, serverTimestamp
 } from "firebase/firestore";
 import { CYBER_INICIO, CYBER_FIN } from '@/lib/cyber';
+import PanelNavidad from '@/components/admin/PanelNavidad';
 
 const CONFIG = {
   brandName: "028", 
@@ -1690,13 +1691,14 @@ export default function AdminPage() {
         <div className="md:hidden px-4 py-2.5">
           <div className="relative">
             <select data-admin-tabs value={activeTab} onChange={(e) => { setActiveTab(e.target.value); window.scrollTo(0, 0); }} className={`w-full appearance-none pl-4 pr-10 py-3 rounded-xl font-bebas text-xl tracking-wide uppercase outline-none border ${darkMode ? 'bg-[#222] border-[#333] text-white' : 'bg-white border-gray-200 text-[#111111]'}`}>
-              {[['historial','Historial'],['comprobantes','Comprobantes'],['stock','Stock'],['vidriera','Vidriera'],['community','Community'],['crear','Crear producto'],['clientes','Clientes'],['promos','Promos %'],['descuentos','Descuentos'],['cupones','Cupones'],['opiniones', 'Opiniones' + (opiniones.filter(o => !o.aprobado).length > 0 ? ` (${opiniones.filter(o => !o.aprobado).length})` : '')],['usuarios','Usuarios'],['ofertas','Ofertas'],['carrito','Carrito'],['estadisticas','Stats']].map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+              {[['historial','Historial'],['navidad','Navidad 🎄'],['comprobantes','Comprobantes'],['stock','Stock'],['vidriera','Vidriera'],['community','Community'],['crear','Crear producto'],['clientes','Clientes'],['promos','Promos %'],['descuentos','Descuentos'],['cupones','Cupones'],['opiniones', 'Opiniones' + (opiniones.filter(o => !o.aprobado).length > 0 ? ` (${opiniones.filter(o => !o.aprobado).length})` : '')],['usuarios','Usuarios'],['ofertas','Ofertas'],['carrito','Carrito'],['estadisticas','Stats']].map(([v, t]) => <option key={v} value={v}>{t}</option>)}
             </select>
             <i className="fas fa-chevron-down absolute right-4 top-1/2 -translate-y-1/2 text-[#fcdb00] pointer-events-none"></i>
           </div>
         </div>
         <div className="max-w-4xl mx-auto hidden md:flex overflow-x-auto no-scrollbar">
           <button onClick={() => setActiveTab('historial')} className={`flex-shrink-0 flex-1 px-4 py-4 text-[11px] font-bold uppercase tracking-widest border-b-4 transition-colors ${activeTab === 'historial' ? `${theme.tabActive} ${theme.tabActiveText}` : theme.tabInactive}`}>Historial</button>
+          <button onClick={() => setActiveTab('navidad')} className={`flex-shrink-0 flex-1 px-4 py-4 text-[11px] font-bold uppercase tracking-widest border-b-4 transition-colors ${activeTab === 'navidad' ? `${theme.tabActive} ${theme.tabActiveText}` : theme.tabInactive}`}>Navidad 🎄</button>
           <button onClick={() => setActiveTab('comprobantes')} className={`flex-shrink-0 flex-1 px-4 py-4 text-[11px] font-bold uppercase tracking-widest border-b-4 transition-colors ${activeTab === 'comprobantes' ? `${theme.tabActive} ${theme.tabActiveText}` : theme.tabInactive}`}>Comprobantes 🧾</button>
           <button onClick={() => setActiveTab('stock')} className={`flex-shrink-0 flex-1 px-4 py-4 text-[11px] font-bold uppercase tracking-widest border-b-4 transition-colors ${activeTab === 'stock' ? `${theme.tabActive} ${theme.tabActiveText}` : theme.tabInactive}`}>Stock</button>
           <button onClick={() => setActiveTab('vidriera')} className={`flex-shrink-0 flex-1 px-4 py-4 text-[11px] font-bold uppercase tracking-widest border-b-4 transition-colors ${activeTab === 'vidriera' ? `${theme.tabActive} ${theme.tabActiveText}` : theme.tabInactive}`}>Vidriera</button>
@@ -2852,6 +2854,8 @@ export default function AdminPage() {
           )}
         </div>);
         })()}
+        {activeTab === 'navidad' && <PanelNavidad orders={orders} theme={theme} darkMode={darkMode} />}
+
         {activeTab === 'historial' && (() => {
           const filteredOrders = orders.filter(o => historialCuentaFilter === 'todos' || getOrderCuenta(o) === historialCuentaFilter);
           const totalEfectivo = orders.filter(o => getOrderCuenta(o) === 'efectivo').reduce((a, o) => a + (o.total || 0), 0);
