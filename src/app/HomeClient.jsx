@@ -10,8 +10,14 @@ import { escalonesDeProducto, precioSegunCantidad } from '@/lib/combos';
 import { posterDeVideo, idsDelVideo } from '@/lib/community';
 import { useCarrito } from '@/components/CarritoProvider';
 import ReproductorVideo from '@/components/ReproductorVideo';
-import { alcanzaEnvioGratis, faltaParaEnvioGratis, envioGratisActivo, promoEnvioActual, MINIMO_ENVIO_GRATIS } from '@/lib/cyber';
+import { alcanzaEnvioGratis, faltaParaEnvioGratis, envioGratisActivo, promoEnvioActual, minimoEnvioGratis, UNIDADES_ENVIO_GRATIS } from '@/lib/cyber';
 import AvisoEnvioGratis from '@/components/AvisoEnvioGratis';
+import BarraNavidad from '@/components/navidad/BarraNavidad';
+import ArmaTuPack from '@/components/navidad/ArmaTuPack';
+import BienvenidaNavidad from '@/components/navidad/BienvenidaNavidad';
+import NieveBanner from '@/components/navidad/NieveBanner';
+import TituloNavidad from '@/components/navidad/TituloNavidad';
+import { AvisoFiestas, HorariosFiestasCheckout } from '@/components/navidad/HorariosFiestas';
 import { esPrecioUSD, simboloPrecio } from '@/lib/moneda';
 import { conPreciosBlack, conPromosBlack, esLiquidacion, blackActivo, ahoraTienda, BLACK_FIN } from '@/lib/black';
 import { traerStock, aplicarStock } from '@/lib/stockOperativo';
@@ -22,6 +28,7 @@ const miniatura = (src) => urlWeb(src, 200) || src;
 import ContadorBlack, { BarraBlack } from '@/components/black/ContadorBlack';
 import EncabezadoPrevia, { ID_VIDRIERA_PREVIA } from '@/components/black/EncabezadoPrevia';
 import ArmaTuBlack from '@/components/black/ArmaTuBlack';
+import { conPreciosNavidad, conPromosNavidad, navidadActiva, ESCALONES_NAVIDAD } from '@/lib/navidad';
 import { SelloBlack, LineaBlack } from '@/components/black/EtiquetasBlack';
 import { GRANO } from '@/components/black/comun';
 import { esSinGarantia, EtiquetaSinGarantia } from '@/components/SinGarantia';
@@ -309,7 +316,7 @@ const formatPrice = (n) => n ? Math.round(n).toLocaleString('es-AR') : '0';
 const TarjetaProducto = React.memo(function TarjetaProducto({
   p, index, isVidriera = false, layout = 'horizontal',
   radioVidriera, cantidadEnCarrito,
-  promoCantidad = 0, promoPrecio = 0, envioGratisCon5 = false,
+  promoCantidad = 0, promoPrecio = 0, envioGratisConPack = false,
   resenaPromedio = 0, resenaCantidad = 0,
   onAgregar, onCambiarCantidad,
 }) {
@@ -409,15 +416,15 @@ const TarjetaProducto = React.memo(function TarjetaProducto({
             {/* El mejor precio por cantidad que tiene (del producto o de su marca). */}
             {/* BLACK FRIDAY 028: la escalera ("el 3ro a $13.000") en vez del cartelito. */}
             {p.black && !isOutOfStock && <LineaBlack producto={p} />}
-            {promoCantidad > 1 && !isOutOfStock && !p.black?.tres && (
+            {promoCantidad > 1 && !isOutOfStock && !p.black?.tres && p.black?.tipo !== 'navidad' && (
                 <p className="inline-flex items-center gap-1 w-fit bg-[#fcdb00]/20 text-[#8a6d00] text-[9px] font-bold uppercase tracking-widest px-2 py-1 rounded-full mb-2 font-poppins">
                     <i className="fas fa-tag text-[8px]"></i> Llevando {promoCantidad}+: {CONFIG.currencySymbol}{formatPrice(promoPrecio)} c/u
                 </p>
             )}
-            {/* CYBER 028: con 5 de este modelo ya llega a los $100.000 del envío gratis. */}
-            {envioGratisCon5 && !isOutOfStock && (
+            {/* Con 6 de este modelo ya llega al mínimo del envío gratis de la promo que corre. */}
+            {envioGratisConPack && !isOutOfStock && (
                 <p className="inline-flex items-center gap-1 w-fit bg-[#111111] text-[#fcdb00] text-[9px] font-bold uppercase tracking-widest px-2 py-1 rounded-full mb-2 font-poppins">
-                    <i className="fas fa-truck text-[8px]"></i> Llevando 5, envío gratis
+                    <i className="fas fa-truck text-[8px]"></i> Llevando {UNIDADES_ENVIO_GRATIS}, envío gratis
                 </p>
             )}
 
@@ -523,7 +530,7 @@ export default function HomeClient({ ssrProducts = [], ssrHomeSections = [], ssr
     return () => { vivo = false; document.removeEventListener('visibilitychange', alVolver); };
   }, [publicarProductos]);
   // Las escaleras del Black ya desde el arranque, antes de que lleguen las del panel.
-  const [promos, setPromos] = useState(() => conPromosBlack([]));
+  const [promos, setPromos] = useState(() => conPromosNavidad(conPromosBlack([])));
   const [homeSections, setHomeSections] = useState(ssrHomeSections);
   const [homeLayout, setHomeLayout] = useState(ssrHomeLayout);
   const [communityVideos, setCommunityVideos] = useState(INITIAL_COMMUNITY_VIDEOS);
@@ -698,6 +705,9 @@ export default function HomeClient({ ssrProducts = [], ssrHomeSections = [], ssr
   const [address, setAddress] = useState('');
   const [zone, setZone] = useState('');
   const [aptDetails, setAptDetails] = useState(''); 
+  // Opción de regalo: el paquete va sin precio y, si quieren, con una dedicatoria.
+  const [esRegalo, setEsRegalo] = useState(false);
+  const [dedicatoria, setDedicatoria] = useState('');
   const [showTooltip, setShowTooltip] = useState(false);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [comprobante, setComprobante] = useState(null);
@@ -1051,11 +1061,11 @@ stockUnsub = onSnapshot(collection(firebaseRefs.db, 'products'), (snapshot) => {
       });
 
       // BLACK FRIDAY 028: los precios y combos de lib/black.js, sólo mientras dura.
-      const sortedAll = conPreciosBlack(combined).sort((a, b) => (Number(a.order) || 99) - (Number(b.order) || 99));
+      const sortedAll = conPreciosNavidad(conPreciosBlack(combined)).sort((a, b) => (Number(a.order) || 99) - (Number(b.order) || 99));
       publicarProductos(sortedAll);
     });
 
-    promosUnsub = onSnapshot(collection(firebaseRefs.db, 'promos'), (s) => setPromos(conPromosBlack(!s.empty ? s.docs.map(d => ({ id: d.id, ...d.data() })) : [])));
+    promosUnsub = onSnapshot(collection(firebaseRefs.db, 'promos'), (s) => setPromos(conPromosNavidad(conPromosBlack(!s.empty ? s.docs.map(d => ({ id: d.id, ...d.data() })) : []))));
 
     // Una sola lectura: las reseñas cambian poco y no hace falta escucharlas en vivo.
     getDocs(query(collection(firebaseRefs.db, 'reviews'), where('oculta', '==', false))).then(s => {
@@ -1451,7 +1461,9 @@ stockUnsub = onSnapshot(collection(firebaseRefs.db, 'products'), (snapshot) => {
       const precioAhora = getUnitPromoPrice(item);
       if (faltan > 2 || siguiente.precioUnitario >= precioAhora) continue;
       return {
-        item, faltan, esDelProducto,
+        item, faltan, esDelProducto, cantidad,
+        // NAVIDAD 028: a qué escalón (2/4/6) llega y qué % es, para la escalerita.
+        navidad: black?.tipo === 'navidad' ? { meta: siguiente.minQty, off: ESCALONES_NAVIDAD.find(e => e.cantidad === siguiente.minQty)?.off } : null,
         precio: siguiente.precioUnitario,
         ahorro: (precioAhora - siguiente.precioUnitario) * siguiente.minQty,
         // Para el aviso del Black: cuántas lleva, cuánto paga en total y cuánto
@@ -1544,7 +1556,7 @@ stockUnsub = onSnapshot(collection(firebaseRefs.db, 'products'), (snapshot) => {
         ? cart.map(i => i.id === p.id ? { ...i, qty: i.qty + 1 } : i)
         : [...cart, { ...p, price: precio, listPrice: p.price, qty: 1 }];
       const total = subtotalDe(prueba);
-      if (total >= MINIMO_ENVIO_GRATIS && (!mejor || total < mejor.total)) mejor = { producto: p, precio, total };
+      if (total >= minimoEnvioGratis() && (!mejor || total < mejor.total)) mejor = { producto: p, precio, total };
     }
     return mejor;
   })();
@@ -1586,6 +1598,26 @@ stockUnsub = onSnapshot(collection(firebaseRefs.db, 'products'), (snapshot) => {
     }
   }, [showToast, firebaseRefs.db]);
   
+  // NAVIDAD 028 · Armá tu pack: varios sabores de una vez, y se abre el carrito.
+  const agregarVarios = React.useCallback((lista) => {
+    if (!lista?.length) return;
+    setCart(prev => {
+      let nuevo = [...prev];
+      for (const { producto, qty } of lista) {
+        if (!producto || producto.inStock === false || !(qty > 0)) continue;
+        const existe = nuevo.find(i => i.id === producto.id);
+        if (existe) { nuevo = nuevo.map(i => i.id === producto.id ? { ...i, qty: i.qty + qty } : i); continue; }
+        const conOferta = producto.offerPrice > 0 && producto.offerPrice < producto.price;
+        nuevo.push({ ...producto, price: conOferta ? producto.offerPrice : producto.price, listPrice: producto.price, qty });
+      }
+      return nuevo;
+    });
+    const n = lista.reduce((a, x) => a + (x.qty || 0), 0);
+    showToast(`✅ Pack agregado: ${n} ${n === 1 ? "unidad" : "unidades"}`);
+    openCart();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showToast]);
+
   const changeQty = React.useCallback((id, delta) => {
     setCart(prev => prev.map(i => i.id === id ? { ...i, qty: i.qty + delta } : i).filter(i => i.qty > 0));
   }, []);
@@ -1670,6 +1702,7 @@ stockUnsub = onSnapshot(collection(firebaseRefs.db, 'products'), (snapshot) => {
           address: deliveryMethod === 'envio' ? address : '',
           zone: deliveryMethod === 'envio' ? zone : '',
           aptDetails: deliveryMethod === 'envio' ? aptDetails.trim() : '',
+          regalo: esRegalo ? { dedicatoria: dedicatoria.trim().slice(0, 200) } : null,
           shippingOption: deliveryMethod === 'envio' ? shippingType : null,
           paymentMethod: deliveryMethod === 'envio' && shippingType === 'moto' ? paymentMethod : null,
           deliveryDate: deliveryMethod === 'envio' && shippingType === 'moto' ? deliveryDate : null,
@@ -1782,6 +1815,12 @@ stockUnsub = onSnapshot(collection(firebaseRefs.db, 'products'), (snapshot) => {
         msg += `${emo('⏰ ')}Turno: ${deliveryTime} hs\n`;
     }
 
+    // --- REGALO ---
+    if (esRegalo) {
+        msg += `\n${DIVIDER}\n${emo('🎁 ')}*ES PARA REGALO*\nSin precio en el paquete.\n`;
+        if (dedicatoria.trim()) msg += `Dedicatoria: "${dedicatoria.trim().slice(0, 200)}"\n`;
+    }
+
     // --- PAGO ---
     if (shippingType === 'moto') {
         msg += `\n${DIVIDER}\n${emo('💳 ')}*PAGO*\n`;
@@ -1858,7 +1897,7 @@ stockUnsub = onSnapshot(collection(firebaseRefs.db, 'products'), (snapshot) => {
     const escalones = escalonesDeProducto(promos, p);
     const primerEscalon = escalones[0];
     const precioBase = p.offerPrice > 0 && p.offerPrice < p.price ? p.offerPrice : p.price;
-    const envioGratisCon5 = envioGratisActivo() && escalones.length > 0 && precioSegunCantidad(escalones, 5, precioBase) * 5 >= MINIMO_ENVIO_GRATIS;
+    const envioGratisConPack = envioGratisActivo() && escalones.length > 0 && precioSegunCantidad(escalones, UNIDADES_ENVIO_GRATIS, precioBase) * UNIDADES_ENVIO_GRATIS >= minimoEnvioGratis();
     const resena = resumenResenas[String(p.id)];
     return (
       <TarjetaProducto
@@ -1871,7 +1910,7 @@ stockUnsub = onSnapshot(collection(firebaseRefs.db, 'products'), (snapshot) => {
         cantidadEnCarrito={cart.find(i => i.id === p.id)?.qty || 0}
         promoCantidad={primerEscalon?.minQty || 0}
         promoPrecio={primerEscalon?.precioUnitario || 0}
-        envioGratisCon5={envioGratisCon5}
+        envioGratisConPack={envioGratisConPack}
         resenaPromedio={resena?.promedio || 0}
         resenaCantidad={resena?.cantidad || 0}
         onAgregar={addToCart}
@@ -2203,14 +2242,29 @@ stockUnsub = onSnapshot(collection(firebaseRefs.db, 'products'), (snapshot) => {
 
   
 const renderSingleHomeSection = (sec, sectionIndex = 0) => {
-    const secProducts = sec.productIds?.map(pid => products.find(p => p.id === pid)).filter(Boolean).filter(p => p.inStock !== false) || [];
-    if (secProducts.length === 0) return null;
+    const elegidos = sec.productIds?.map(pid => products.find(p => p.id === pid)).filter(Boolean).filter(p => p.inStock !== false && !p.isHidden) || [];
+    if (elegidos.length === 0) return null;
+    // Si lo que eligió el admin quedó en 1, 2 o 3 (lo demás se agotó o se ocultó), la
+    // fila se completa hasta 4 con lo más visto que tenga stock, primero del mismo
+    // departamento. Así no queda media fila vacía. La de la previa no se toca.
+    let secProducts = elegidos;
+    if (elegidos.length < 4 && sec.id !== ID_VIDRIERA_PREVIA) {
+      const ya = new Set(elegidos.map(p => p.id));
+      const deptos = new Set(elegidos.map(p => p.department));
+      const marcas = new Set(elegidos.map(p => p.category));
+      const extra = products
+        .filter(p => !ya.has(p.id) && p.inStock !== false && !p.isHidden && !p.isDeleted && !marcas.has(p.category))
+        .sort((a, b) => (Number(deptos.has(b.department)) - Number(deptos.has(a.department))) || ((Number(b.clicks) || 0) - (Number(a.clicks) || 0)));
+      const unaPorMarca = [];
+      for (const p of extra) { if (unaPorMarca.length >= 4 - elegidos.length) break; if (!unaPorMarca.some(q => q.category === p.category)) unaPorMarca.push(p); }
+      secProducts = [...elegidos, ...unaPorMarca];
+    }
     return (
       <div key={sec.id} className="mb-20 reveal-on-scroll">
         {sec.id === ID_VIDRIERA_PREVIA ? <EncabezadoPrevia productos={secProducts} /> : (
         <div className="flex justify-between items-end mb-6 pl-2 border-b border-gray-200 pb-3">
           <h2 className="text-4xl md:text-6xl font-bebas tracking-wide uppercase text-[#111111]">
-            {vidreiraShowIcons && <i className={`${AVAILABLE_ICONS.find(i => i.id === sec.icon)?.prefix || 'fas'} ${sec.icon || 'fa-star'} ${sec.iconColor || 'text-[#fcdb00]'} mr-3 drop-shadow-sm`}></i>}{sec.title}
+            {navidadActiva() ? <TituloNavidad titulo={sec.title} indice={[...String(sec.id)].reduce((a, c) => a + c.charCodeAt(0), 0)} conIcono={vidreiraShowIcons} /> : <>{vidreiraShowIcons && <i className={`${AVAILABLE_ICONS.find(i => i.id === sec.icon)?.prefix || 'fas'} ${sec.icon || 'fa-star'} ${sec.iconColor || 'text-[#fcdb00]'} mr-3 drop-shadow-sm`}></i>}{sec.title}</>}
           </h2>
           <Link href="/catalogo" prefetch={false} className="hidden md:flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#111111]/60 hover:text-[#fcdb00] transition-colors bg-gray-100 px-5 py-2.5 rounded-full border border-gray-200 hover:border-[#fcdb00]/30">Ver Catálogo <i className="fas fa-arrow-right"></i></Link>
         </div>
@@ -2430,6 +2484,8 @@ const renderSingleHomeSection = (sec, sectionIndex = 0) => {
 
   // BLACK FRIDAY 028: link en el menú y, fuera de la portada, la franja con la cuenta.
   const enBlack = blackActivo();
+  // NAVIDAD 028 (lib/navidad.js): link en el menú y la franja en toda la web.
+  const enNavidad = navidadActiva();
 
   return (
     <div style={{backgroundColor: '#f5f5f5'}} className="text-[#111111] font-poppins flex flex-col relative min-h-screen selection:bg-[#fcdb00] selection:text-[#111111]">
@@ -2847,7 +2903,17 @@ const renderSingleHomeSection = (sec, sectionIndex = 0) => {
           {/* Enlace de verdad: antes sólo cambiaba la vista, y desde una ficha de
               producto o una marca no hacía nada porque ahí no hay vista que cambiar. */}
           <Link href="/" aria-label="Ir al inicio" className="absolute left-1/2 -translate-x-1/2 md:static md:translate-x-0 flex items-center gap-3 cursor-pointer group">
-            <img src={CONFIG.logoImage} alt="Logo" className="h-10 w-auto object-contain group-hover:scale-105 transition-transform" />
+            <span className="relative inline-block">
+              <img src={CONFIG.logoImage} alt="Logo" className="h-10 w-auto object-contain group-hover:scale-105 transition-transform" />
+              {/* NAVIDAD 028: gorrito sobre el logo */}
+              {enNavidad && (
+                <svg aria-hidden="true" viewBox="0 0 64 56" className="absolute -top-[15px] -left-[17px] w-[21px] h-[19px] -rotate-[28deg] drop-shadow-sm pointer-events-none">
+                  <path d="M8 44 C16 20 34 6 52 10 C46 18 44 30 46 44 Z" fill="#c8283a" />
+                  <rect x="3" y="40" width="48" height="11" rx="5.5" fill="#f5efe3" />
+                  <circle cx="54" cy="10" r="7" fill="#f5efe3" />
+                </svg>
+              )}
+            </span>
           </Link>
 
           <div className="hidden xl:flex items-center gap-6 ml-8 font-poppins text-xs font-bold uppercase tracking-widest">
@@ -2861,6 +2927,12 @@ const renderSingleHomeSection = (sec, sectionIndex = 0) => {
           {enBlack && (
             <Link href="/black-friday" prefetch={false} className="relative block pb-1 text-[#fcdb00] hover:text-white transition-colors">
               Black Friday
+              <span className="absolute bottom-0 left-0 w-full h-[2px] bg-[#fcdb00]" />
+            </Link>
+          )}
+          {enNavidad && (
+            <Link href="/navidad" prefetch={false} className="relative block pb-1 text-[#fcdb00] hover:text-white transition-colors">
+              Navidad
               <span className="absolute bottom-0 left-0 w-full h-[2px] bg-[#fcdb00]" />
             </Link>
           )}
@@ -2911,8 +2983,13 @@ const renderSingleHomeSection = (sec, sectionIndex = 0) => {
         </div>
       </header>
       {modo !== 'inicio' && modo !== 'checkout' && !sinBarraBlack && <BarraBlack />}
+      {/* En la portada la franja va debajo de la cinta, pegada al banner. */}
+      {modo !== 'checkout' && modo !== 'inicio' && !sinBarraBlack && <BarraNavidad />}
+      {modo !== 'checkout' && modo !== 'inicio' && <AvisoFiestas />}
 
       {/* BLACK FRIDAY 028: 'Armá tu Black'. Sólo se abre desde su link. */}
+      {enNavidad && modo !== 'checkout' && <ArmaTuPack productos={products} onAgregar={agregarVarios} />}
+      {enNavidad && modo !== 'checkout' && <BienvenidaNavidad bloqueado={isCartOpen || isCheckoutOpen} />}
       {enBlack && <ArmaTuBlack productos={products} renderCard={(p, i) => renderProductCard(p, i, true, 'horizontal')} />}
 
       {toastMessage && (
@@ -2991,6 +3068,17 @@ const renderSingleHomeSection = (sec, sectionIndex = 0) => {
                     >
                       <span className="font-bebas text-[22px] leading-none tracking-wide text-white">Black Friday <span className="text-[#fcdb00]">028</span></span>
                       <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#fcdb00] flex items-center gap-2">Ofertas <i className="fas fa-arrow-right text-[10px]"></i></span>
+                    </Link>
+                  )}
+                  {enNavidad && (
+                    <Link
+                      href="/navidad"
+                      prefetch={false}
+                      onClick={() => setIsMenuOpen(false)}
+                      className="w-full my-1.5 px-4 py-3.5 rounded-xl bg-[#10241a] flex items-center justify-between active:opacity-80 transition-opacity"
+                    >
+                      <span className="font-bebas text-[22px] leading-none tracking-wide text-white">Navidad <span className="text-[#fcdb00]">028</span></span>
+                      <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#fcdb00] flex items-center gap-2">Hasta -15% <i className="fas fa-arrow-right text-[10px]"></i></span>
                     </Link>
                   )}
                   <Link
@@ -3093,13 +3181,16 @@ const renderSingleHomeSection = (sec, sectionIndex = 0) => {
       <div style={{ display: currentView === 'home' ? '' : 'none' }}>
           <ContadorBlack />
           <AvisoEnvioGratis />
+          {/* Durante la Navidad la cinta se saca: la franja verde ya dice la promo y dos barras juntas quedaban recargadas. */}
+          {!enNavidad && (
           <div className="w-full bg-[#111111] h-8 overflow-hidden m-0 p-0 border-b border-white/10 relative z-30 flex items-center">
             <div className="animate-marquee whitespace-nowrap flex items-center">
               {[...Array(6)].map((_, i) => (
                 <div key={i} style={{color: '#f5d000'}} className="font-bebas flex items-center gap-8 px-4 font-bold italic text-[13px] md:text-[15px] tracking-widest uppercase">
                   {/* Mientras corre la promo, la cinta también la cuenta. */}
                   {blackActivo() && <><span> BLACK FRIDAY 028 </span><span style={{color: '#787878'}}>•</span><span> 3 CÁPSULAS POR $100.000 </span><span style={{color: '#787878'}}>•</span><span> EL 3RO MUCHO MÁS BARATO </span><span style={{color: '#787878'}}>•</span></>}
-                  {promoEnvio && <><span> ENVÍO GRATIS EN CABA DESDE $100.000{promoEnvio.soloMoto ? ' POR MOTO' : ''} </span><span style={{color: '#787878'}}>•</span><span> {promoEnvio.cuando.toUpperCase()} </span><span style={{color: '#787878'}}>•</span></>}
+                  {enNavidad && <><span> NAVIDAD 028 </span><span style={{color: '#787878'}}>•</span><span> CUANTO MÁS LLEVÁS, MENOS PAGÁS </span><span style={{color: '#787878'}}>•</span><span> 2X -6% · 4X -10% · 6X -15% </span><span style={{color: '#787878'}}>•</span></>}
+                  {promoEnvio && <><span> ENVÍO GRATIS EN CABA DESDE ${minimoEnvioGratis().toLocaleString('es-AR')}{promoEnvio.soloMoto ? ' POR MOTO' : ''} </span><span style={{color: '#787878'}}>•</span><span> {promoEnvio.cuando.toUpperCase()} </span><span style={{color: '#787878'}}>•</span></>}
                   <span> ENVIOS 24HS CABA/AMBA </span><span style={{color: '#787878'}}>•</span>
                   <span> 028 IMPORT </span><span style={{color: '#787878'}}>•</span>
                   <span> DESCUENTOS ABONANDO EN EFECTIVO </span><span style={{color: '#787878'}}>•</span>
@@ -3108,6 +3199,9 @@ const renderSingleHomeSection = (sec, sectionIndex = 0) => {
               ))}
             </div>
           </div>
+          )}
+          <BarraNavidad />
+          <AvisoFiestas />
           <h1 className="sr-only">028 Import — Vapes y tecnología con envío en 30 minutos por CABA y AMBA</h1>
           {/* Si la pantalla es más ancha que la imagen y hay que recortar, se recorta
               casi todo de abajo (12% arriba, 88% abajo): se ve la parte de arriba del
@@ -3115,7 +3209,22 @@ const renderSingleHomeSection = (sec, sectionIndex = 0) => {
           {/* Black Friday 028: hasta el lunes 30 a la noche va el banner de la campaña,
               entero (la caja toma su proporción, así en el celular no se corta el "028").
               Después vuelve solo el de siempre. */}
-          {ahoraTienda() < BLACK_FIN ? (
+          {/* NAVIDAD 028: del 17 al 28 va el banner de la vidriera con la cinta de la promo,
+              entero en la compu; en el celular más alto y con los costados recortados,
+              centrado en la nube y el cartel. El 29 vuelve solo el de siempre. */}
+          {enNavidad ? (
+            <div className="relative w-full h-[215px] md:h-auto md:aspect-[2039/771] max-h-[600px] overflow-hidden bg-black">
+              <NieveBanner />
+              <Image
+                src="/banner-navidad.webp"
+                alt="Navidad 028: hasta -15% llevando 6"
+                fill
+                priority
+                sizes="100vw"
+                className="object-cover object-[55%_center] md:object-center"
+              />
+            </div>
+          ) : ahoraTienda() < BLACK_FIN ? (
             <div className="relative w-full aspect-[2560/972] max-h-[600px] overflow-hidden bg-black">
               <Image
                 src="/banner-black.webp"
@@ -3535,8 +3644,27 @@ const renderSingleHomeSection = (sec, sectionIndex = 0) => {
               })()}
               {empujonCombo && !empujonCombo.black && (
                 <div className="mt-1 rounded-xl border border-[#fcdb00] bg-[#fcdb00]/10 p-3">
+                  {empujonCombo.navidad && (
+                    <div className="mb-2.5">
+                      <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#10241a] font-poppins mb-1.5">Navidad 028 · Llevás {empujonCombo.cantidad}</p>
+                      <div className="grid grid-cols-3 gap-1">
+                        {ESCALONES_NAVIDAD.map(e => {
+                          const listo = empujonCombo.cantidad >= e.cantidad;
+                          const prox = e.cantidad === empujonCombo.navidad.meta;
+                          return (
+                            <div key={e.cantidad} className={`rounded-md px-1.5 py-1 text-center font-bebas leading-none ${listo ? 'bg-[#10241a] text-[#fcdb00]' : prox ? 'bg-white border-2 border-[#10241a] text-[#10241a]' : 'bg-white/70 border border-gray-200 text-gray-400'}`}>
+                              <span className="block text-[15px]">{e.cantidad}x</span>
+                              <span className="block text-[12px] mt-0.5">-{e.off}%</span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                   <p className="text-[12px] font-bold text-[#111111] leading-snug font-poppins">
-                    Sumá {empujonCombo.faltan} más {empujonCombo.esDelProducto ? `de ${empujonCombo.item.name}` : `de ${empujonCombo.item.category}`} y te quedan a {CONFIG.currencySymbol}{formatPrice(empujonCombo.precio)} c/u
+                    {empujonCombo.navidad
+                      ? <>Sumá {empujonCombo.faltan} más de {empujonCombo.esDelProducto ? empujonCombo.item.name : empujonCombo.item.category} y pasás a <span className="text-[#c8283a]">-{empujonCombo.navidad.off}%</span>: {CONFIG.currencySymbol}{formatPrice(empujonCombo.precio)} c/u</>
+                      : <>Sumá {empujonCombo.faltan} más {empujonCombo.esDelProducto ? `de ${empujonCombo.item.name}` : `de ${empujonCombo.item.category}`} y te quedan a {CONFIG.currencySymbol}{formatPrice(empujonCombo.precio)} c/u</>}
                   </p>
                   <p className="text-[11px] font-bold text-[#8a6d00] font-poppins mb-2.5">Ahorrás {CONFIG.currencySymbol}{formatPrice(empujonCombo.ahorro)}</p>
                   <div className="flex flex-col gap-1.5">
@@ -3656,10 +3784,10 @@ const renderSingleHomeSection = (sec, sectionIndex = 0) => {
                         <i className={`fas fa-truck text-[12px] ${faltaEnvioGratis ? 'text-[#111111]/50' : 'text-emerald-600'}`}></i>
                         {faltaEnvioGratis
                           ? <span>Te faltan <b>{CONFIG.currencySymbol}{formatPrice(faltaEnvioGratis)}</b> para el envío gratis en CABA{envioGratisSoloMoto ? ' por moto' : ''}</span>
-                          : <span className="text-emerald-700">{subtotalCarrito >= MINIMO_ENVIO_GRATIS ? `Tenés envío gratis en CABA${envioGratisSoloMoto ? ' por moto' : ''}` : 'Envío gratis en CABA hasta las 04:00 (transferencia)'}</span>}
+                          : <span className="text-emerald-700">{subtotalCarrito >= minimoEnvioGratis() ? `Tenés envío gratis en CABA${envioGratisSoloMoto ? ' por moto' : ''}` : 'Envío gratis en CABA hasta las 04:00 (transferencia)'}</span>}
                       </p>
                       <div className="h-1.5 w-full bg-gray-100 rounded-full overflow-hidden">
-                        <div className={`h-full rounded-full transition-all duration-500 ${faltaEnvioGratis ? 'bg-[#fcdb00]' : 'bg-emerald-500'}`} style={{ width: `${faltaEnvioGratis ? Math.min(100, (subtotalCarrito / MINIMO_ENVIO_GRATIS) * 100) : 100}%` }} />
+                        <div className={`h-full rounded-full transition-all duration-500 ${faltaEnvioGratis ? 'bg-[#fcdb00]' : 'bg-emerald-500'}`} style={{ width: `${faltaEnvioGratis ? Math.min(100, (subtotalCarrito / minimoEnvioGratis()) * 100) : 100}%` }} />
                       </div>
                       <p className="text-[10px] text-gray-400 font-poppins mt-1.5">{promoEnvio?.cuando ? `${promoEnvio.cuando}.` : ''}{envioGratisSoloMoto ? ' Sólo motomensajería.' : ''}{faltaEnvioGratis > 0 && !sugerenciaEnvioGratis ? ' Juntate con tus amigos y llegan.' : ''}</p>
                       {sugerenciaEnvioGratis && (() => {
@@ -3744,6 +3872,25 @@ const renderSingleHomeSection = (sec, sectionIndex = 0) => {
 
                 {/* Datos personales */}
                 <div className="bg-white rounded-none border border-gray-200 p-5">
+                  <button type="button" onClick={() => setEsRegalo(v => !v)} aria-pressed={esRegalo} className="w-full flex items-center justify-between gap-3 text-left">
+                    <span className="flex items-center gap-3">
+                      <i className="fas fa-gift text-[#c8283a] text-lg"></i>
+                      <span>
+                        <span className="block font-bebas text-xl uppercase tracking-wider text-[#111111] leading-none">¿Es para regalar?</span>
+                        <span className="block mt-1 text-[11px] text-gray-500 font-poppins">Va sin precio en el paquete. Podés sumar una dedicatoria.</span>
+                      </span>
+                    </span>
+                    <span className={`w-12 h-7 shrink-0 rounded-full flex items-center px-1 transition-colors ${esRegalo ? 'bg-[#fcdb00]' : 'bg-gray-300'}`}><span className={`w-5 h-5 bg-white rounded-full shadow transition-transform ${esRegalo ? 'translate-x-5' : ''}`} /></span>
+                  </button>
+                  {esRegalo && (
+                    <div className="mt-4 font-poppins">
+                      <textarea rows={2} maxLength={200} placeholder="Dedicatoria (opcional). Ej: ¡Feliz Navidad, Juli!" value={dedicatoria} onChange={(e) => setDedicatoria(e.target.value)} className="w-full p-4 bg-gray-50 border border-gray-300 rounded-none text-xs font-bold text-[#111111] outline-none focus:ring-2 focus:ring-[#fcdb00] transition-all placeholder:text-gray-400 resize-none" />
+                      <p className="mt-1 text-[10px] text-gray-400 text-right">{dedicatoria.length}/200</p>
+                    </div>
+                  )}
+                </div>
+
+                <div className="bg-white rounded-none border border-gray-200 p-5">
                   <p className="font-bebas text-xl mb-4 uppercase tracking-wider text-[#111111] flex items-center gap-2">
                     <i className="fas fa-user text-[#fcdb00]"></i> Tus Datos
                   </p>
@@ -3798,6 +3945,7 @@ const renderSingleHomeSection = (sec, sectionIndex = 0) => {
                   </p>
                   {deliveryMethod === 'envio' && (
                     <div className="flex flex-col gap-3 font-poppins">
+                      <HorariosFiestasCheckout />
                       <label className="text-[10px] font-bold uppercase text-gray-500 tracking-widest">Elegí tu opción:</label>
                       <div onClick={() => { setShippingType('flash'); setShippingCost(0); if (firebaseRefs.db) setDoc(doc(firebaseRefs.db, 'stats', 'shipping'), { flash: increment(1) }, { merge: true }).catch(console.error); }} className={`p-4 rounded-none border-2 cursor-pointer transition-all flex gap-3 items-center ${shippingType === 'flash' ? 'border-[#fcdb00] bg-[#fcdb00]/10' : 'border-gray-300 bg-gray-50 hover:border-[#fcdb00]/40 rounded-none'}`}>
                         <div className="w-9 h-9 bg-[#111111] rounded-full flex items-center justify-center text-[#fcdb00] flex-shrink-0"><i className="fas fa-bolt"></i></div>
@@ -3840,8 +3988,8 @@ const renderSingleHomeSection = (sec, sectionIndex = 0) => {
                       {shippingType === 'moto' && (
                         <div className="flex flex-col gap-3 mt-1">
                           <CalculadorEnvio address={address} setAddress={setAddress} zone={zone} setZone={setZone} shippingType={shippingType} setShippingCost={setShippingCost} aptDetails={aptDetails} setAptDetails={setAptDetails} setEsCaba={setEsCabaMapa} envioGratis={envioGratisCyber} />
-                          {envioGratisActivo() && esCabaMapa && !envioGratisCyber && subtotalCarrito < MINIMO_ENVIO_GRATIS && (
-                            <p className="text-[10px] font-bold text-gray-600 font-poppins flex items-center gap-1.5"><i className="fas fa-truck text-[#111111]/60"></i> Sumá ${formatPrice(MINIMO_ENVIO_GRATIS - subtotalCarrito)} más y el envío es gratis · {nombrePromoEnvio}</p>
+                          {envioGratisActivo() && esCabaMapa && !envioGratisCyber && subtotalCarrito < minimoEnvioGratis() && (
+                            <p className="text-[10px] font-bold text-gray-600 font-poppins flex items-center gap-1.5"><i className="fas fa-truck text-[#111111]/60"></i> Sumá ${formatPrice(minimoEnvioGratis() - subtotalCarrito)} más y el envío es gratis · {nombrePromoEnvio}</p>
                           )}
                           <label className="text-[10px] font-bold uppercase text-gray-500 tracking-widest mt-1">¿Cuándo querés recibirlo?</label>
                           <div className="relative"><i className="fas fa-calendar-alt absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i><select value={deliveryDate} onChange={(e) => setDeliveryDate(e.target.value)} className="w-full pl-11 pr-4 py-3 bg-gray-50 border border-gray-300 rounded-none text-[11px] font-bold uppercase tracking-wider outline-none focus:border-[#fcdb00] transition-all appearance-none cursor-pointer text-[#111111]">{next7Days.map(d => (<option key={d.value} value={d.value}>{d.label}</option>))}</select><i className="fas fa-chevron-down absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none text-[10px]"></i></div>

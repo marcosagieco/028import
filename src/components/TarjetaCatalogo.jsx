@@ -11,7 +11,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useCarrito } from '@/components/CarritoProvider';
 import { rutaProducto } from '@/lib/slug';
-import { envioGratisActivo } from '@/lib/cyber';
+import { envioGratisActivo, UNIDADES_ENVIO_GRATIS } from '@/lib/cyber';
 import { simboloPrecio } from '@/lib/moneda';
 import { SelloBlack, LineaBlack } from '@/components/black/EtiquetasBlack';
 
@@ -86,15 +86,15 @@ export default function TarjetaCatalogo({ producto, onAgregado }) {
         )}
         {/* BLACK FRIDAY 028: la escalera ("el 3ro a $13.000") en vez del cartelito. */}
         {producto.black && !sinStock && <LineaBlack producto={producto} />}
-        {producto.promoCantidad > 1 && !sinStock && !producto.black?.tres && (
+        {producto.promoCantidad > 1 && !sinStock && !producto.black?.tres && producto.black?.tipo !== 'navidad' && (
           <p className="inline-flex items-center gap-1 w-fit bg-[#fcdb00]/20 text-[#8a6d00] text-[9px] font-bold uppercase tracking-widest px-2 py-1 rounded-full mb-2">
             <i className="fas fa-tag text-[8px]" aria-hidden="true"></i> Llevando {producto.promoCantidad}+: {moneda}{precioFormateado(producto.promoPrecio)} c/u
           </p>
         )}
 
-        {producto.envioGratisCon5 && !sinStock && envioGratisActivo() && (
+        {producto.envioGratisConPack && !sinStock && envioGratisActivo() && (
           <p className="inline-flex items-center gap-1 w-fit bg-[#111111] text-[#fcdb00] text-[9px] font-bold uppercase tracking-widest px-2 py-1 rounded-full mb-2">
-            <i className="fas fa-truck text-[8px]" aria-hidden="true"></i> Llevando 5, envío gratis
+            <i className="fas fa-truck text-[8px]" aria-hidden="true"></i> Llevando {UNIDADES_ENVIO_GRATIS}, envío gratis
           </p>
         )}
 

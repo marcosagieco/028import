@@ -17,9 +17,10 @@ import { useCarrito } from '@/components/CarritoProvider';
 import { rutaProducto, aSlug } from '@/lib/slug';
 import { esSinGarantia, AvisoSinGarantia } from '@/components/SinGarantia';
 import { fichasDeCombo, precioSegunCantidad } from '@/lib/combos';
-import { promoEnvioActual, MINIMO_ENVIO_GRATIS } from '@/lib/cyber';
+import { promoEnvioActual, minimoEnvioGratis } from '@/lib/cyber';
 import { esPrecioUSD, simboloPrecio } from '@/lib/moneda';
 import { blackActivo } from '@/lib/black';
+import { navidadActiva } from '@/lib/navidad';
 
 const precioFormateado = (n) => Math.round(Number(n || 0)).toLocaleString('es-AR');
 
@@ -49,7 +50,7 @@ export default function FichaProducto({ producto, relacionados = [], escalones =
   // BLACK FRIDAY 028: la ficha llega con los precios del Black puestos (lib/black.js).
   // Al montar se confirma que siga activo, por si la página quedó guardada de antes.
   const [blackVivo, setBlackVivo] = useState(true);
-  useEffect(() => { setPromoEnvio(promoEnvioActual()); setBlackVivo(blackActivo()); }, []);
+  useEffect(() => { setPromoEnvio(promoEnvioActual()); setBlackVivo(blackActivo() || navidadActiva()); }, []);
   const [avisoVisible, setAvisoVisible] = useState(false);
 
   const enCarrito = cart.find(i => String(i.id) === String(producto.id));
@@ -323,8 +324,8 @@ export default function FichaProducto({ producto, relacionados = [], escalones =
               {black && !sinStock && (
                 <div className="mb-5 bg-[#0a0a0a] text-white px-4 py-4 rounded-xl">
                   <p className="flex items-center justify-between gap-3">
-                    <span className="font-bebas text-[22px] leading-none tracking-wide">Black Friday <span className="text-[#fcdb00]">028</span></span>
-                    <span className="text-[9px] font-bold uppercase tracking-[0.22em] text-white/50">Hasta el lunes 30</span>
+                    <span className="font-bebas text-[22px] leading-none tracking-wide">{black.tipo === 'navidad' ? 'Navidad' : 'Black Friday'} <span className="text-[#fcdb00]">028</span></span>
+                    <span className="text-[9px] font-bold uppercase tracking-[0.22em] text-white/50">{black.tipo === 'navidad' ? 'Hasta el lunes 28' : 'Hasta el lunes 30'}</span>
                   </p>
                   {black.tipo === 'escalonado' && (
                     <div className="mt-3 grid grid-cols-4 border-t border-white/15">
@@ -337,7 +338,9 @@ export default function FichaProducto({ producto, relacionados = [], escalones =
                     </div>
                   )}
                   <p className="mt-3 text-[12px] text-white/65 leading-snug">
-                    {black.tipo === 'escalonado'
+                    {black.tipo === 'navidad'
+                      ? <>Cuanto más llevás, menos pagás: 2x <b className="text-[#fcdb00] font-bold">-6%</b>, 4x <b className="text-[#fcdb00] font-bold">-10%</b> y 6x <b className="text-[#fcdb00] font-bold">-15%</b>.{comboDeMarca ? ` Combiná sabores de ${producto.category}.` : ''}</>
+                      : black.tipo === 'escalonado'
                       ? (black.tercero
                         ? <>Sumá el 3ro a <b className="text-[#fcdb00] font-bold">{simbolo}{precioFormateado(black.tercero)}</b>.{comboDeMarca ? ` Combiná sabores de ${producto.category}.` : ''}</>
                         : <>Llevando 2, {simbolo}{precioFormateado(black.dos / 2)} cada uno.</>)
@@ -354,7 +357,7 @@ export default function FichaProducto({ producto, relacionados = [], escalones =
                 <div className="mb-5 -mt-1 border-y border-[#111111]/10 py-3">
                   <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#b8952a]">{promoEnvio.cuando}{promoEnvio.soloMoto ? ' · por moto' : ''}</p>
                   <p className="font-bebas text-[22px] leading-none text-[#111111] tracking-wide mt-1.5">
-                    Envío gratis <span className="text-[#111111]/45">en CABA desde ${MINIMO_ENVIO_GRATIS.toLocaleString('es-AR')}</span>
+                    Envío gratis <span className="text-[#111111]/45">en CABA desde ${(promoEnvio.minimo || minimoEnvioGratis()).toLocaleString('es-AR')}</span>
                   </p>
                 </div>
               )}
@@ -445,7 +448,9 @@ export default function FichaProducto({ producto, relacionados = [], escalones =
                       const activo = cantidadElegida >= c.cantidad && (!siguiente || cantidadElegida < siguiente.cantidad);
                       const total = c.precioUnitario * c.cantidad;
                       // En el Black se tacha contra el precio de siempre (sin el Black).
-                      const sinPromo = (black ? Number(producto.price) || precio : precio) * c.cantidad;
+                      // En Navidad, contra lo que sale hoy esa cantidad (el precio por cantidad
+                      // de siempre), no contra el 1x multiplicado.
+                      const sinPromo = black?.antes?.[c.cantidad] || (black && black.tipo !== 'navidad' ? Number(producto.price) || precio : precio) * c.cantidad;
                       const ultimo = i === combos.length - 1;
                       const distintivo = c.esBase ? null : ultimo ? 'Mayor ahorro' : i === 1 ? 'Recomendado' : null;
                       return (
@@ -474,7 +479,7 @@ export default function FichaProducto({ producto, relacionados = [], escalones =
                                 ? 'Precio por unidad'
                                 : black?.tercero && c.cantidad === 3
                                 ? <><span className="whitespace-nowrap">Pack de 2 + el 3ro a <b className="text-[#111111]">{simbolo}{precioFormateado(black.tercero)}</b></span></>
-                                : <><span className="whitespace-nowrap">{simbolo}{precioFormateado(c.precioUnitario)} c/u</span> · <span className="whitespace-nowrap font-bold text-green-700">Ahorrás {simbolo}{precioFormateado(Math.round(c.ahorro))}</span></>}
+                                : <><span className="whitespace-nowrap">{simbolo}{precioFormateado(c.precioUnitario)} c/u</span> · <span className="whitespace-nowrap font-bold text-green-700">Ahorrás {simbolo}{precioFormateado(Math.round(black?.antes?.[c.cantidad] ? sinPromo - total : c.ahorro))}</span></>}
                             </span>
                           </span>
                           <span className="shrink-0 text-right">

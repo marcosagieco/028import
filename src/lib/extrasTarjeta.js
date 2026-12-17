@@ -1,7 +1,7 @@
 import { getSSRPromos } from './getProducts';
 import { getResumenResenas } from './resenas';
 import { escalonesDeProducto, precioSegunCantidad } from './combos';
-import { MINIMO_ENVIO_GRATIS } from './cyber';
+import { minimoEnvioGratis, UNIDADES_ENVIO_GRATIS } from './cyber';
 
 /**
  * Le suma a cada producto lo que muestra su tarjeta en los listados de departamento
@@ -22,8 +22,8 @@ export async function conExtrasDeTarjeta(productos) {
       ...p,
       promoCantidad: escalon?.minQty || 0,
       promoPrecio: escalon?.precioUnitario || 0,
-      // CYBER 028: con 5 de este modelo llega al envío gratis.
-      envioGratisCon5: escalones.length > 0 && precioSegunCantidad(escalones, 5, base) * 5 >= MINIMO_ENVIO_GRATIS,
+      // Con 6 de este modelo llega al envío gratis de la promo que corre.
+      envioGratisConPack: escalones.length > 0 && precioSegunCantidad(escalones, UNIDADES_ENVIO_GRATIS, base) * UNIDADES_ENVIO_GRATIS >= minimoEnvioGratis(),
       resenaPromedio: resena?.promedio || 0,
       resenaCantidad: resena?.cantidad || 0,
     };

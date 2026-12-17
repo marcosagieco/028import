@@ -17,6 +17,15 @@ const descuento = (p) => {
 export function SelloBlack({ producto }) {
   const b = producto?.black;
   if (!b) return null;
+  // NAVIDAD 028 (lib/navidad.js): el 1x no cambia, el sello dice hasta cuánto baja.
+  if (b.tipo === 'navidad') {
+    return (
+      <span className="absolute top-3 left-3 flex items-stretch font-bebas text-[12px] md:text-[13px] leading-none uppercase tracking-[0.08em] shadow-[0_6px_16px_rgba(0,0,0,0.25)]">
+        <span className="bg-[#0a0a0a] text-white px-2.5 py-[5px]">Navidad 028</span>
+        <span className="bg-[#fcdb00] text-[#0a0a0a] px-2 py-[5px]">Hasta -15%</span>
+      </span>
+    );
+  }
   const off = descuento(producto);
   const texto = b.tipo === 'combo' ? 'Combo Black' : b.tipo === 'liquidacion' ? 'Liquidación' : 'Black Friday';
   return (
@@ -31,6 +40,17 @@ export function SelloBlack({ producto }) {
 export function LineaBlack({ producto }) {
   const b = producto?.black;
   if (!b) return null;
+
+  if (b.tipo === 'navidad') {
+    return (
+      <div className="mb-2 border-t border-[#0a0a0a]/10 pt-2">
+        <p className="font-bebas text-[16px] md:text-[18px] leading-none text-[#0a0a0a] tracking-wide">
+          <span className="bg-[linear-gradient(transparent_62%,#fcdb00_62%)] px-0.5 -mx-0.5">6 por {pesos(b.seis)}</span>
+        </p>
+        <p className="mt-1 text-[9px] md:text-[10px] font-semibold uppercase tracking-[0.14em] text-gray-500 font-poppins">2x -6% · 4x -10% · 6x -15%</p>
+      </div>
+    );
+  }
 
   if (b.tipo === 'escalonado') {
     // El gancho es el 3ro; sin pack de 3 (Dozo), el de 2.

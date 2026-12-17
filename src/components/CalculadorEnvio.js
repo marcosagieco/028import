@@ -1,6 +1,6 @@
 'use client';
 import { useState, useCallback } from 'react';
-import { esDireccionCaba } from '@/lib/cyber';
+import { esDireccionCaba, promoEnvioActual } from '@/lib/cyber';
 import { useJsApiLoader, Autocomplete, GoogleMap, Marker } from '@react-google-maps/api';
 
 const libraries = ['places'];
@@ -46,7 +46,7 @@ export default function CalculadorEnvio({ address, setAddress, zone, setZone, ap
         else if (locality) barrio = locality.long_name;
       }
       if (setZone) setZone(barrio);
-      // Para el envío gratis del CYBER 028, que es sólo en CABA.
+      // Para el envío gratis de las promos (lib/cyber), que es sólo en CABA.
       if (setEsCaba) setEsCaba(esDireccionCaba(components));
 
       if (shippingType === 'moto') {
@@ -160,7 +160,7 @@ export default function CalculadorEnvio({ address, setAddress, zone, setZone, ap
               </p>
               {envioGratis ? (
                 <p className="font-bebas text-2xl text-[#111111] leading-none">
-                  Envío: <span className="line-through text-gray-400 text-xl">${datosEnvio.precio.toLocaleString("es-AR")}</span> <span className="text-emerald-600">Gratis · CYBER 028</span>
+                  Envío: <span className="line-through text-gray-400 text-xl">${datosEnvio.precio.toLocaleString("es-AR")}</span> <span className="text-emerald-600">Gratis · {promoEnvioActual()?.nombre || 'Promo'}</span>
                 </p>
               ) : (
                 <p className="font-bebas text-2xl text-[#111111] leading-none">

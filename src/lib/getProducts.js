@@ -1,5 +1,6 @@
 import { getAdminDb } from './firebaseAdmin';
 import { conPreciosBlack, conPromosBlack } from './black';
+import { conPreciosNavidad, conPromosNavidad } from './navidad';
 import { traerStock, aplicarStock } from './stockOperativo';
 
 // ---------------------------------------------------------------------------
@@ -100,7 +101,7 @@ function serializeProduct(data) {
  *  para dibujar los escalones, y esa página la arma el servidor. */
 export function getSSRPromos() {
   // Con las escaleras del BLACK FRIDAY 028 mientras dura (lib/black.js).
-  return conMemoria('getSSRPromos', _getSSRPromos).then(p => conPromosBlack(p));
+  return conMemoria('getSSRPromos', _getSSRPromos).then(p => conPromosNavidad(conPromosBlack(p)));
 }
 
 async function _getSSRPromos() {
@@ -198,7 +199,7 @@ export function getSSRProducts() {
   return Promise.all([
     conMemoria('getSSRProducts', _getSSRProducts),
     conMemoria('stockOperativo', () => traerStock({ next: { revalidate: 60 } })),
-  ]).then(([p, stock]) => conPreciosBlack(aplicarStock(p, stock)));
+  ]).then(([p, stock]) => conPreciosNavidad(conPreciosBlack(aplicarStock(p, stock))));
 }
 
 async function _getSSRProducts() {

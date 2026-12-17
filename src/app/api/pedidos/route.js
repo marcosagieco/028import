@@ -5,6 +5,7 @@ import { escalonesDeProducto, precioSegunCantidad } from '@/lib/combos';
 import { alcanzaEnvioGratis } from '@/lib/cyber';
 import { esPrecioUSD } from '@/lib/moneda';
 import { conPreciosBlack, conPromosBlack, esLiquidacion } from '@/lib/black';
+import { conPreciosNavidad, conPromosNavidad } from '@/lib/navidad';
 
 // Recalcula y guarda cada pedido con los precios REALES del servidor, no con los que
 // mandó el navegador del cliente.
@@ -86,7 +87,7 @@ export async function POST(request) {
 
   const {
     items, clientName, clientPhone, userId,
-    deliveryMethod, address, zone, aptDetails,
+    deliveryMethod, address, zone, aptDetails, regalo,
     shippingOption, paymentMethod, deliveryDate, deliveryTime, shippingCost,
     couponCode, pagoSeguroActivo, precioPagoSeguro, envioGratis: pideEnvioGratis,
   } = cuerpo || {};
@@ -116,11 +117,11 @@ export async function POST(request) {
     // Con los precios del BLACK FRIDAY 028 encima mientras dura (lib/black.js): son
     // los mismos que ve el navegador.
     const productosPorId = new Map();
-    conPreciosBlack(snapProductos.docs.map(d => {
+    conPreciosNavidad(conPreciosBlack(snapProductos.docs.map(d => {
       const data = d.data();
       return { ...data, id: data.id ?? d.id.replace(/^prod_/, '') };
-    })).forEach(p => productosPorId.set(String(p.id), p));
-    const promos = conPromosBlack(snapPromos.docs.map(d => ({ id: d.id, ...d.data() })));
+    }))).forEach(p => productosPorId.set(String(p.id), p));
+    const promos = conPromosNavidad(conPromosBlack(snapPromos.docs.map(d => ({ id: d.id, ...d.data() }))));
 
     // Cada precio, recalculado desde cero. Si algún producto ya no existe o está sin
     // stock, se avisa en vez de dejarlo pasar en silencio.
@@ -209,6 +210,8 @@ export async function POST(request) {
       address: deliveryMethod === 'envio' ? (address || '').trim() : '',
       zone: deliveryMethod === 'envio' ? (zone || '').trim() : '',
       aptDetails: deliveryMethod === 'envio' ? (aptDetails || '').trim() : '',
+      // Para regalo: sin precio en el paquete y, si escribieron, la dedicatoria.
+      regalo: regalo && typeof regalo === 'object' ? { dedicatoria: String(regalo.dedicatoria || '').trim().slice(0, 200) } : null,
       shippingOption: deliveryMethod === 'envio' ? shippingOption : null,
       paymentMethod: deliveryMethod === 'envio' && shippingOption === 'moto' ? paymentMethod : null,
       deliveryDate: deliveryMethod === 'envio' && shippingOption === 'moto' ? deliveryDate : null,
