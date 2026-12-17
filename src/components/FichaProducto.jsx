@@ -325,7 +325,7 @@ export default function FichaProducto({ producto, relacionados = [], escalones =
                 <div className="mb-5 bg-[#0a0a0a] text-white px-4 py-4 rounded-xl">
                   <p className="flex items-center justify-between gap-3">
                     <span className="font-bebas text-[22px] leading-none tracking-wide">{black.tipo === 'navidad' ? 'Navidad' : 'Black Friday'} <span className="text-[#fcdb00]">028</span></span>
-                    <span className="text-[9px] font-bold uppercase tracking-[0.22em] text-white/50">{black.tipo === 'navidad' ? 'Hasta el lunes 28' : 'Hasta el lunes 30'}</span>
+                    <span className="text-[9px] font-bold uppercase tracking-[0.22em] text-white/50">{black.tipo === 'navidad' ? 'Hasta el jueves 31' : 'Hasta el lunes 30'}</span>
                   </p>
                   {black.tipo === 'escalonado' && (
                     <div className="mt-3 grid grid-cols-4 border-t border-white/15">

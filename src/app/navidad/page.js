@@ -9,14 +9,14 @@ import PaginaNavidad from '@/components/navidad/PaginaNavidad';
 
 // La página de NAVIDAD 028: todas las escaleras juntas, para mandar el link por
 // Instagram, TikTok y la comunidad. Antes del jueves 17 es la previa (cuenta
-// regresiva, sin precios); del 17 al 28, las ofertas con los productos reales.
+// regresiva, sin precios); del 17 al 31, las ofertas con los productos reales.
 //
 // Se rehace cada 5 minutos (es una sola página): así el 17 a las 00:00 pasa sola de
 // la previa a las ofertas, y lo que se agota se va de la lista.
 export const revalidate = 300;
 
 const SITIO = 'https://028import.com';
-const DESCRIPCION = 'Del 17 al 28 de diciembre: cuanto más llevás, menos pagás. 2x -6%, 4x -10% y 6x -15% en descartables, THC y Apple, y envío gratis en CABA desde $120.000.';
+const DESCRIPCION = 'Del 17 al 31 de diciembre: cuanto más llevás, menos pagás. 2x -6%, 4x -10% y 6x -15% en descartables, THC y Apple, y envío gratis en CABA desde $120.000.';
 
 export const metadata = {
   title: 'NAVIDAD 028 · Cuanto más llevás, menos pagás',

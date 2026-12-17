@@ -5,7 +5,7 @@ import { NAVIDAD_INICIO, NAVIDAD_FIN } from '@/lib/navidad';
 
 // Las páginas de producto y de marca quedan guardadas hasta un día. Para que el
 // viernes 27 a las 00:00 aparezcan los precios del BLACK FRIDAY 028 (y el martes 1/12
-// se vayan), y los de NAVIDAD 028 el jueves 17/12 (y el martes 29/12
+// se vayan), y los de NAVIDAD 028 el jueves 17/12 (y el viernes 1/1
 // se vayan), Vercel llama acá a esa hora (ver vercel.json, "crons") y se marca todo
 // el sitio para rehacerse.
 //

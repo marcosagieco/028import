@@ -2904,15 +2904,10 @@ const renderSingleHomeSection = (sec, sectionIndex = 0) => {
               producto o una marca no hacía nada porque ahí no hay vista que cambiar. */}
           <Link href="/" aria-label="Ir al inicio" className="absolute left-1/2 -translate-x-1/2 md:static md:translate-x-0 flex items-center gap-3 cursor-pointer group">
             <span className="relative inline-block">
-              <img src={CONFIG.logoImage} alt="Logo" className="h-10 w-auto object-contain group-hover:scale-105 transition-transform" />
-              {/* NAVIDAD 028: gorrito sobre el logo */}
-              {enNavidad && (
-                <svg aria-hidden="true" viewBox="0 0 64 56" className="absolute -top-[15px] -left-[17px] w-[21px] h-[19px] -rotate-[28deg] drop-shadow-sm pointer-events-none">
-                  <path d="M8 44 C16 20 34 6 52 10 C46 18 44 30 46 44 Z" fill="#c8283a" />
-                  <rect x="3" y="40" width="48" height="11" rx="5.5" fill="#f5efe3" />
-                  <circle cx="54" cy="10" r="7" fill="#f5efe3" />
-                </svg>
-              )}
+              {/* NAVIDAD 028: logo con gorrito (PNG transparente) */}
+              {enNavidad
+                ? <img src="/logo-navidad.png" alt="028 Import" className="h-[54px] w-auto object-contain group-hover:scale-105 transition-transform" />
+                : <img src={CONFIG.logoImage} alt="Logo" className="h-10 w-auto object-contain group-hover:scale-105 transition-transform" />}
             </span>
           </Link>
 
@@ -3209,20 +3204,15 @@ const renderSingleHomeSection = (sec, sectionIndex = 0) => {
           {/* Black Friday 028: hasta el lunes 30 a la noche va el banner de la campaña,
               entero (la caja toma su proporción, así en el celular no se corta el "028").
               Después vuelve solo el de siempre. */}
-          {/* NAVIDAD 028: del 17 al 28 va el banner de la vidriera con la cinta de la promo,
+          {/* NAVIDAD 028: del 17 al 31 va el banner de la vidriera con la cinta de la promo,
               entero en la compu; en el celular más alto y con los costados recortados,
               centrado en la nube y el cartel. El 29 vuelve solo el de siempre. */}
           {enNavidad ? (
-            <div className="relative w-full h-[215px] md:h-auto md:aspect-[2039/771] max-h-[600px] overflow-hidden bg-black">
+            <div className="relative w-full aspect-[1448/850] md:aspect-[1919/727] max-h-[600px] overflow-hidden bg-black">
               <NieveBanner />
-              <Image
-                src="/banner-navidad.webp"
-                alt="Navidad 028: hasta -15% llevando 6"
-                fill
-                priority
-                sizes="100vw"
-                className="object-cover object-[55%_center] md:object-center"
-              />
+              {/* Celular: versión 4:3 entera. Compu: la ancha. */}
+              <Image src="/banner-navidad-cel.webp" alt="Navidad 028: cuanto más llevás, menos pagás. Llevando 2 -6%, 4 -10%, 6 -15%" fill priority sizes="(max-width: 767px) 100vw, 1px" className="md:hidden object-cover object-top" />
+              <Image src="/banner-navidad.webp" alt="Navidad 028: cuanto más llevás, menos pagás. Llevando 2 -6%, 4 -10%, 6 -15%" fill priority sizes="(min-width: 768px) 100vw, 1px" className="hidden md:block object-cover object-center" />
             </div>
           ) : ahoraTienda() < BLACK_FIN ? (
             <div className="relative w-full aspect-[2560/972] max-h-[600px] overflow-hidden bg-black">

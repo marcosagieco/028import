@@ -10,7 +10,7 @@ import { VERDE, RAYAS } from './comun';
 // NAVIDAD 028 en toda la web: una franja finita debajo del menú que dice la
 // mecánica en una línea y lleva a /navidad. Sin contador (la cuenta está en la
 // página). Se decide al montar: las páginas quedan guardadas en el servidor y no
-// tienen que mostrar la franja antes del 17 ni después del 28.
+// tienen que mostrar la franja antes del 17 ni después del 31.
 
 export default function BarraNavidad() {
   const [activa, setActiva] = useState(false);
@@ -44,7 +44,7 @@ export default function BarraNavidad() {
           <span className="font-bebas text-[16px] md:text-[19px] leading-none tracking-wide whitespace-nowrap text-white/85">
             2x -6%<span className="text-white/30 mx-1.5 md:mx-2.5">/</span>4x -10%<span className="text-white/30 mx-1.5 md:mx-2.5">/</span><span className="text-[#fcdb00]">6x -15%</span>
           </span>
-          <span className="hidden lg:inline text-[10px] font-semibold uppercase tracking-[0.25em] text-white/50 font-poppins whitespace-nowrap">{anioNuevo ? 'Sigue hasta el lunes 28 · ' : ''}Envío gratis en CABA desde {minimo}</span>
+          <span className="hidden lg:inline text-[10px] font-semibold uppercase tracking-[0.25em] text-white/50 font-poppins whitespace-nowrap">{anioNuevo ? 'Sigue hasta el jueves 31 · ' : ''}Envío gratis en CABA desde {minimo}</span>
         </p>
         )}
         <span className="hidden sm:flex items-center gap-2 font-bebas text-[18px] md:text-[20px] leading-none text-[#fcdb00] tracking-[0.06em] uppercase whitespace-nowrap group-hover:text-white transition-colors">

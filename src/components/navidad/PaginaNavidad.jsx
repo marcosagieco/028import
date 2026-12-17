@@ -146,7 +146,7 @@ export default function PaginaNavidad({ activaServidor, minimoEnvio = 120000, de
   // ── Previa y cierre ──────────────────────────────────────────────────────────
   if (!activa) {
     return (
-      <Apertura eyebrow={terminada ? 'Gracias por ser parte' : 'Del jueves 17 al lunes 28 de diciembre'}>
+      <Apertura eyebrow={terminada ? 'Gracias por ser parte' : 'Del jueves 17 al jueves 31 de diciembre'}>
         {terminada ? (
           <p className="mt-10 font-bebas text-[32px] md:text-[52px] leading-[0.95] text-white/70">Terminó la Navidad 028.<br /><span className="text-white">Felices fiestas.</span></p>
         ) : (
@@ -170,7 +170,7 @@ export default function PaginaNavidad({ activaServidor, minimoEnvio = 120000, de
   return (
     <div className="bg-white">
       {/* ── Apertura ─────────────────────────────────────────────────────────── */}
-      <Apertura eyebrow={anioNuevo ? 'Últimos días · para Año Nuevo · hasta el lunes 28 a las 23:59' : 'Hasta el lunes 28 a las 23:59 · hasta agotar stock'}>
+      <Apertura eyebrow={anioNuevo ? 'Últimos días · para Año Nuevo · hasta el jueves 31 a las 23:59' : 'Hasta el jueves 31 a las 23:59 · hasta agotar stock'}>
         {/* Los tres escalones, como una línea de tipografía gigante. */}
         <div className="mt-10 md:mt-14 grid grid-cols-3 border-t border-white/15">
           {ESCALONES.map(([q, off], i) => (
@@ -324,7 +324,7 @@ export default function PaginaNavidad({ activaServidor, minimoEnvio = 120000, de
         <div className="max-w-[1400px] mx-auto px-4 md:px-12 py-12 md:py-16">
           <Eyebrow className="mb-4"><span style={{ color: ROJO }}>Condiciones</span></Eyebrow>
           <ul className="grid md:grid-cols-2 gap-x-12 gap-y-2 text-[12px] md:text-[13px] text-black/55 font-poppins leading-relaxed">
-            <li>Válido del jueves 17/12 a las 00:00 al lunes 28/12 a las 23:59, o hasta agotar stock.</li>
+            <li>Válido del jueves 17/12 a las 00:00 al jueves 31/12 a las 23:59, o hasta agotar stock.</li>
             <li>La unidad suelta queda al precio de siempre. 2x -6%, 4x -10% y 6x -15% contra lo que salen hoy esas mismas unidades: con la promo por cantidad vigente si la hay, y si no, al precio suelto.</li>
             <li>En descartables, los packs se arman con sabores de la misma marca. En THC y Apple, del mismo producto.</li>
             <li>Cada unidad paga el escalón al que llega el pedido: con 3 como con 2, con 5 como con 4, desde 6 el más bajo.</li>

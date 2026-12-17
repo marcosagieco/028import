@@ -2,7 +2,7 @@ import { aSlug } from './slug';
 import { ahoraTienda } from './black';
 
 // NAVIDAD 028 · "Cuanto más llevás, menos pagás": del jueves 17/12 a las 00:00 al
-// lunes 28/12 a las 23:59 (hora de Argentina, UTC-3).
+// jueves 31/12 a las 23:59 (hora de Argentina, UTC-3).
 //
 // Igual que el Black: los precios NO se guardan en la base. Viven acá y se aplican
 // encima de los del panel mientras dura la campaña; la web, el carrito y
@@ -19,7 +19,7 @@ import { ahoraTienda } from './black';
 // Siempre "descartable" o el modelo, nunca "vape".
 
 export const NAVIDAD_INICIO = new Date('2026-12-17T00:00:00-03:00').getTime();
-export const NAVIDAD_FIN = new Date('2026-12-29T00:00:00-03:00').getTime();
+export const NAVIDAD_FIN = new Date('2027-01-01T00:00:00-03:00').getTime();
 
 export const navidadActiva = (ahora = ahoraTienda()) => ahora >= NAVIDAD_INICIO && ahora < NAVIDAD_FIN;
 
@@ -45,7 +45,7 @@ export const textoLimitePedido = () => {
 };
 
 /**
- * Del sábado 26 al lunes 28 la promo sigue, pero ya pasó Navidad: los textos
+ * Del sábado 26 al jueves 31 la promo sigue, pero ya pasó Navidad: los textos
  * hablan de Año Nuevo.
  */
 export const ANIO_NUEVO_DESDE = new Date('2026-12-26T00:00:00-03:00').getTime();

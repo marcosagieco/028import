@@ -33,8 +33,8 @@ export const PROMOS_ENVIO = [
   { nombre: 'Promo finde', inicio: new Date('2026-11-13T00:00:00-03:00').getTime(), fin: new Date('2026-11-16T00:00:00-03:00').getTime(), cuando: 'Solo este finde · hasta el domingo' },
   // BLACK FRIDAY 028: viernes 27 a lunes 30 de noviembre, sólo por moto.
   { nombre: 'BLACK FRIDAY 028', inicio: BLACK_INICIO, fin: BLACK_FIN, soloMoto: true, cuando: 'Black Friday · hasta el lunes 30' },
-  // NAVIDAD 028: jueves 17 al lunes 28 de diciembre, sólo por moto, desde $120.000.
-  { nombre: 'NAVIDAD 028', inicio: NAVIDAD_INICIO, fin: NAVIDAD_FIN, soloMoto: true, minimo: 120000, cuando: 'Navidad 028 · hasta el lunes 28' },
+  // NAVIDAD 028: jueves 17 al jueves 31 de diciembre, sólo por moto, desde $120.000.
+  { nombre: 'NAVIDAD 028', inicio: NAVIDAD_INICIO, fin: NAVIDAD_FIN, soloMoto: true, minimo: 120000, cuando: 'Navidad 028 · hasta el jueves 31' },
 ];
 
 /** La promo de envío gratis que corre ahora, o null. */
